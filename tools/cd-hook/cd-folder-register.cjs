@@ -46,12 +46,24 @@ function run() {
   // 진짜 cd/Set-Location 명령은 이렇게 시작하지 않으므로 안전하게 건너뛴다.
   if (/^\s*(echo|printf|Write-Host|Write-Output|cat|type)\b/i.test(command)) return;
 
+  // 여러 줄로 붙여 넣은 글(heredoc, PowerShell @'...'@) 속의 cd 는 명령이 아니라 데이터라서 먼저 지운다.
+  const code = command
+    .replace(/<<-?[ \t]*(["']?)([A-Za-z_]\w*)\1[\s\S]*?\n[ \t]*\2(?![\w])/g, ' ')
+    .replace(/@(["'])\r?\n[\s\S]*?\r?\n\1@/g, ' ');
+
   // cd 또는 Set-Location(별칭 sl) 뒤에 오는 마지막 경로만 뽑는다.
-  // 체인 명령(cd A && cmd, cd A; cmd)에서도 cd 대상만 골라낸다.
-  const re = /(?:^|[;&|]\s*)(?:cd|Set-Location|sl)\s+["']?([A-Za-z]:[\\/][^"'&;|\r\n]*)/gi;
+  // 체인 명령(cd A && cmd, cd A; cmd)과 여러 줄 명령에서도 cd 대상만 골라낸다.
+  // 지원: 따옴표 경로(& 포함), /d, -LiteralPath, -Path, Git Bash 의 /d/폴더 형식
+  const re = /(?:^|[;&|\n])[ \t]*(?:cd|Set-Location|sl)[ \t]+(?:(?:\/d|-LiteralPath|-Path)[ \t]+)?(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"';&|][^"';&|\r\n]*))/gi;
   let m;
   let target = null;
-  while ((m = re.exec(command))) { target = m[1]; }
+  while ((m = re.exec(code))) {
+    // 따옴표가 없으면 뒤의 리다이렉션(2>/dev/null 등)은 경로가 아니다
+    let t = m[1] || m[2] || m[3].replace(/[ \t]+\d?[<>].*$/, '');
+    // Git Bash 형식 /d/폴더 → D:/폴더 (PowerShell 에서는 다른 뜻이라 바꾸지 않는다)
+    if (input.tool_name !== 'PowerShell') t = t.replace(/^\/([A-Za-z])(?=\/)/, '$1:');
+    if (/^[A-Za-z]:[\\/]/.test(t)) target = t;
+  }
   if (!target) return;
 
   target = target.trim().replace(/[\\/]+$/, '');
