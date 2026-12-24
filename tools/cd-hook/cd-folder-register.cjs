@@ -9,6 +9,8 @@ const path = require('path');
 const os = require('os');
 
 let raw = '';
+// 긴 입력이 조각나 들어와도 한글이 중간에서 깨지지 않게 글자 단위로 읽는다
+process.stdin.setEncoding('utf8');
 process.stdin.on('data', (d) => { raw += d; });
 process.stdin.on('end', () => {
   try {
@@ -78,7 +80,9 @@ function run() {
   const winDir = process.env.WINDIR || 'C:\\Windows';
   const lower = winPath.toLowerCase();
   if (lower === home.toLowerCase()) return;
-  if (lower.startsWith(winDir.toLowerCase())) return;
+  // 폴더 이름의 앞부분만 같은 곳(WindowsApps 등)까지 막지 않도록 경계(\)를 붙여 비교한다
+  const inside = (dir) => (lower + '\\').startsWith(dir.toLowerCase().replace(/\\+$/, '') + '\\');
+  if (inside(winDir)) return;
 
   // 작업 폴더가 아닌 곳(패키지 내부, Claude 설정 폴더)은 목록을 어지럽히므로 제외
   if (/[\\/]node_modules([\\/]|$)/i.test(winPath)) return;
@@ -86,17 +90,19 @@ function run() {
 
   const appData = process.env.APPDATA;
   if (!appData) return;
-  if (lower.startsWith(path.join(appData, 'claude-code').toLowerCase())) return;
+  if (inside(path.join(appData, 'claude-code'))) return;
   const extraFile = path.join(appData, 'claude-code', 'menu-extra-folders.txt');
   fs.mkdirSync(path.dirname(extraFile), { recursive: true });
 
-  let existing = [];
+  let existing = '';
   try {
-    existing = fs.readFileSync(extraFile, 'utf8').split(/\r?\n/);
+    existing = fs.readFileSync(extraFile, 'utf8');
   } catch (e) { /* 파일 없으면 새로 시작 */ }
 
-  const already = existing.some((l) => l.trim().toLowerCase() === winPath.toLowerCase());
+  const already = existing.split(/\r?\n/).some((l) => l.trim().toLowerCase() === winPath.toLowerCase());
   if (!already) {
-    fs.appendFileSync(extraFile, winPath + '\n', 'utf8');
+    // 손으로 고쳐 마지막 줄바꿈이 없으면 앞 줄에 붙지 않게 줄을 먼저 바꾼다
+    const gap = existing && !existing.endsWith('\n') ? '\n' : '';
+    fs.appendFileSync(extraFile, gap + winPath + '\n', 'utf8');
   }
 }

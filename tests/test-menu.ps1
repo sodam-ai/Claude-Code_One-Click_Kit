@@ -300,6 +300,76 @@ Run 'L5 목록 파일은 읽기만 한다' {
 }
 
 # ============================================================
+#  3단계: 화면·설치·경계값
+# ============================================================
+function Get-Width($s) { $w = 0; foreach ($c in $s.ToCharArray()) { if ([int]$c -ge 0x1100) { $w += 2 } else { $w++ } }; return $w }
+
+Run 'V1 폴더 화면의 안내 문구는 80칸 창에서 접히지 않는다' {
+    New-FakePc
+    $entries = Build-FolderEntries @() @(@{ Prop = 'Name'; Desc = $false }) 0
+    Render-FolderPicker $entries 1 0 10 3 $false '생성 오래된순'
+    $wide = @($script:out | Where-Object { $_ -match 'Esc|S:|A:|정렬' } | Where-Object { (Get-Width $_) -gt 79 })
+    Check 'V1 79칸 이하' ($wide.Count -eq 0)
+    Check 'V1 안내 내용 유지' ((Said 'Esc') -and (Said 'S: 정렬') -and (Said 'A: 전체') -and (Said '생성 오래된순'))
+}
+Run 'V2 접히는 줄만큼 목록 칸을 줄인다' {
+    New-FakePc
+    Check 'V2 안내 두 줄' ((Get-PickerHeight 30 120 0 'D:\a') -eq 29)
+    Check 'V2 남은 개수 줄' ((Get-PickerHeight 30 120 5 'D:\a') -eq 28)
+    Check 'V2 긴 경로는 한 줄 더' ((Get-PickerHeight 30 80 0 ('D:\' + ('a' * 90))) -eq 28)
+}
+Run 'I1 설치 스크립트가 exit 로 실패해도 메뉴는 살아 있다' {
+    New-FakePc
+    function Has-Claude { $false }
+    $script:inMenu = $false
+    $script:childArgs = ''
+    function Invoke-RestMethod { $script:inMenu = $true }
+    function powershell { $script:childArgs = "$args"; $global:LASTEXITCODE = 1 }
+    Invoke-Install
+    Check 'I1 메뉴 안에서 실행하지 않음' (-not $script:inMenu)
+    Check 'I1 공식 주소를 별도 창 과정으로 실행' ($script:childArgs -like '*irm https://claude.ai/install.ps1 | iex*')
+    Check 'I1 실패 안내' (Said '설치 실패')
+}
+Run 'W1 Windows 와 이름 앞부분만 같은 폴더는 목록에 남는다' {
+    New-FakePc
+    $f = New-FakeFolders 'Win\sys', 'Win-projects' @()
+    $old = $env:WINDIR
+    try { $env:WINDIR = Split-Path $f.Started[0] -Parent; $names = @(Get-ProjectFolders).Name }
+    finally { $env:WINDIR = $old }
+    Check 'W1 Win-projects 만' (@($names).Count -eq 1 -and $names -contains 'Win-projects')
+}
+Run 'T1 설정에 경로가 있어도 신뢰 기록을 읽는다' {
+    New-FakePc
+    New-File $script:homeJson '{"projects":{"D:/p":{"mcpServers":{"x":{"command":"C:/t/x.exe"}},"hasTrustDialogAccepted":true},"D:/r":{"h":[]},"D:/s":{"hasTrustDialogAccepted":true}}}'
+    Check 'T1 p 는 신뢰됨' (Test-FolderTrusted 'D:\p')
+    Check 'T1 r 은 다음 폴더 값을 가져오지 않음' (-not (Test-FolderTrusted 'D:\r'))
+}
+Run 'B1 사용자 폴더 이름에 [ ] 가 있어도 프로그램을 지운다' {
+    New-FakePc
+    $script:fakeHome  = Join-Path $root 'u [1]\home'
+    $env:USERPROFILE  = $script:fakeHome
+    $script:nativeBin = Join-Path $script:fakeHome '.local\bin'
+    $exe  = Join-Path $script:nativeBin 'claude.exe'
+    $data = Join-Path $script:fakeHome '.local\share\claude'
+    [void][IO.Directory]::CreateDirectory($script:nativeBin)
+    [void][IO.Directory]::CreateDirectory("$data\v")
+    [IO.File]::WriteAllText($exe, 'x')
+    Start-Uninstall '1'
+    Check 'B1 실행 파일 삭제' (-not (Test-Path -LiteralPath $exe))
+    Check 'B1 프로그램 폴더 삭제' (-not (Test-Path -LiteralPath $data))
+}
+
+Run 'B2 menu.ps1 이 없으면 시작 파일이 말없이 닫히지 않는다' {
+    $d = Join-Path $root 'bat only'
+    New-Item -ItemType Directory -Force $d | Out-Null
+    Copy-Item -LiteralPath (Join-Path (Split-Path $PSScriptRoot -Parent) 'Claude-Code_One-Click_Kit.bat') $d
+    #  시험이 PATH 를 바꿔 두므로 진짜 powershell 을 찾도록 다시 넣는다
+    $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+    $text = (cmd.exe /c "`"$(Join-Path $d 'Claude-Code_One-Click_Kit.bat')`" < nul 2>&1") -join "`n"
+    Check 'B2 안내 문구' ($text -match 'Could not start the menu')
+}
+
+# ============================================================
 foreach ($n in $saved.Keys) { [Environment]::SetEnvironmentVariable($n, $saved[$n]) }
 if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
 [Console]::WriteLine("결과: 통과 $($script:pass), 실패 $($script:fail)")

@@ -47,12 +47,17 @@ function Invoke-Install {
     [void](Read-Host '   설치를 시작하려면 Enter (취소는 창 닫기)')
     Write-Host ''
     Write-Host '   설치 중이에요... 1~2분 걸릴 수 있어요.' -ForegroundColor Yellow
+    #  공식 설치 스크립트는 실패하면 exit 로 끝난다. 메뉴 안에서 바로 돌리면 메뉴까지 꺼지므로 따로 돌린다.
+    $code = 1
     try {
-        Invoke-RestMethod https://claude.ai/install.ps1 | Invoke-Expression
-    } catch {
+        $global:LASTEXITCODE = 0
+        & powershell -NoProfile -ExecutionPolicy Bypass -Command 'irm https://claude.ai/install.ps1 | iex'
+        $code = $LASTEXITCODE
+    } catch {}
+    if ($code -ne 0) {
         Write-Host ''
         Show-Line '   [설치 실패] 인터넷 또는 보안 프로그램 때문일 수 있어요.' 'Red'
-        Write-Host '   - 인터넷을 확인하고 다시 시도해 주세요.'
+        Write-Host '   - 위에 나온 메시지와 인터넷을 확인하고 다시 시도해 주세요.'
         Wait-Key; return
     }
     $env:PATH = "$nativeBin;$npmGlobal;$env:PATH"
@@ -207,7 +212,7 @@ function Get-ProjectFolders {
         $p = ([string]$n -replace '/', '\').TrimEnd('\')
         if ($p.Length -lt 3) { continue }
         if ($p -eq $env:USERPROFILE) { continue }
-        if ($win -and $p.ToLower().StartsWith($win.ToLower())) { continue }
+        if ($win -and ($p + '\').StartsWith($win.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { continue }
         if ($seen -contains $p.ToLower()) { continue }
         $seen += $p.ToLower()
         if (-not (Test-Path -LiteralPath $p -PathType Container)) { continue }
@@ -241,12 +246,13 @@ function Test-FolderTrusted($path) {
         if (-not (Test-Path -LiteralPath $c)) { continue }
         try { $raw = Get-Content -LiteralPath $c -Raw -Encoding UTF8 } catch { continue }
         if ([string]::IsNullOrWhiteSpace($raw)) { continue }
-        $i = $raw.IndexOf('"' + $key + '"')
-        if ($i -lt 0) { continue }
+        $hit = [regex]::Match($raw, '"' + [regex]::Escape($key) + '"\s*:\s*\{')
+        if (-not $hit.Success) { continue }
         #  반드시 '이 폴더 블록 안'에서만 봐야 한다.
         #  뒤쪽을 넉넉히 잘라서 보면, 바로 다음 폴더의 값을 자기 것으로 착각한다.
-        $seg = $raw.Substring($i)
-        $nx  = [regex]::Match($seg.Substring(1), '"[A-Za-z]:/')
+        #  다음 폴더 = "경로": {  모양. 블록 안 설정값에 든 경로("C:/...")는 건너뛴다.
+        $seg = $raw.Substring($hit.Index)
+        $nx  = [regex]::Match($seg.Substring(1), '"[A-Za-z]:/[^"]*"\s*:\s*\{')
         if ($nx.Success) { $seg = $seg.Substring(0, $nx.Index + 1) }
         $m = [regex]::Match($seg, '"hasTrustDialogAccepted"\s*:\s*(true|false)')
         if ($m.Success) { return ($m.Groups[1].Value -eq 'true') }
@@ -298,6 +304,18 @@ function Get-PickerWindow($count, $idx, $top, $height) {
     return @{ Top = $top; Room = $room }
 }
 
+#  --- 목록에 쓸 수 있는 창 높이. 안내가 두 줄이고, 긴 경로는 접혀서 줄을 더 먹는다 ---
+function Get-PickerHeight($height, $width, $hidden, $detail) {
+    $height--                          # 안내 둘째 줄
+    if ($hidden -gt 0) { $height-- }   # '더 있어요' 한 줄
+    if ($width -gt 0) {
+        $w = 14                        # '   고른 곳 :  '
+        foreach ($ch in ([string]$detail).ToCharArray()) { if ([int]$ch -ge 0x1100) { $w += 2 } else { $w++ } }
+        $height -= [Math]::Floor(($w - 1) / $width)
+    }
+    return [int]$height
+}
+
 #  --- 폴더 고르기 화면 그리기 (화살표로 오르내리는 목록) -----------------
 #  목록이 창보다 길 수 있으므로 "보이는 칸"만 그리고,
 #  고른 줄이 항상 화면 안에 있도록 시작 위치($top)가 따라 움직인다.
@@ -324,7 +342,9 @@ function Render-FolderPicker($entries, $idx, $top, $room, $hidden, $noneFound, $
     }
     Write-Host ''
     Show-Line ('   고른 곳 :  ' + $entries[$idx].Detail) 'Cyan'
-    $hint = '   ↑↓ 로 고르고 Enter.   숫자·D 키는 그 줄로 이동.   S: 정렬.   A: 전체/켠 폴더 전환.   취소는 Esc.'
+    #  한 줄에 다 쓰면 창에서 접혀 제목이 화면 밖으로 밀려난다. 80칸 창에도 들어가게 두 줄로 쓴다.
+    Show-Line '   ↑↓ 로 고르고 Enter.   숫자·D 키는 그 줄로 이동.   취소는 Esc.' 'Yellow'
+    $hint = '   S: 정렬.   A: 전체/켠 폴더 전환.'
     if ($sortName) { $hint += ('   [정렬: ' + $sortName + ']') }
     Show-Line $hint 'Yellow'
 }
@@ -441,8 +461,9 @@ function Select-StartFolder {
     $top = 0
     while ($true) {
         $h = 30
-        try { $h = [Console]::WindowHeight } catch {}
-        if ($hidden -gt 0) { $h-- }   # '더 있어요' 한 줄만큼 목록 칸을 줄인다
+        $wide = 120
+        try { $h = [Console]::WindowHeight; $wide = [Console]::WindowWidth } catch {}
+        $h    = Get-PickerHeight $h $wide $hidden $entries[$idx].Detail
         $win  = Get-PickerWindow $entries.Count $idx $top $h
         $top  = $win.Top
         $room = $win.Room
@@ -493,6 +514,7 @@ function Select-StartFolder {
             #  (10~15번처럼 두 자리 번호가 있어서, 바로 실행하면 1을 누른 순간
             #   12번 대신 1번이 켜지는 사고가 난다. 이동만 시키고 Enter로 확정.)
             $ch = ([string]$k.KeyChar).ToUpper()
+            if ($k.Key -eq 'D') { $ch = 'D' }   # 한글 입력 상태 대비 (A·S 키와 같은 방식)
             for ($j = 0; $j -lt $entries.Count; $j++) {
                 if ($entries[$j].Key -eq $ch) { $idx = $j; break }
             }
@@ -798,9 +820,10 @@ function Invoke-Uninstall {
     Write-Host ''
     Write-Host '   프로그램을 제거하는 중...' -ForegroundColor Yellow
     $exe = Join-Path $nativeBin 'claude.exe'
-    if (Test-Path $exe) { Remove-Item $exe -Force -ErrorAction SilentlyContinue }
+    #  -LiteralPath: 사용자 폴더 이름의 [ ] 를 검색 기호로 읽지 않게 한다
+    if (Test-Path -LiteralPath $exe) { Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue }
     $share = Join-Path $env:USERPROFILE '.local\share\claude'
-    if (Test-Path $share) { Remove-Item $share -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-Path -LiteralPath $share) { Remove-Item -LiteralPath $share -Recurse -Force -ErrorAction SilentlyContinue }
     cmd /c "npm uninstall -g @anthropic-ai/claude-code >nul 2>&1"
 
     #  지웠다고 말하기 전에 정말 없어졌는지 확인한다
@@ -893,7 +916,7 @@ function Read-Choice-Interactive {
         if     ($k.Key -eq 'UpArrow')   { $idx = ($idx - 1 + $items.Count) % $items.Count }
         elseif ($k.Key -eq 'DownArrow') { $idx = ($idx + 1) % $items.Count }
         elseif ($k.Key -eq 'Enter')     { return $items[$idx].key }
-        elseif ($k.Key -eq 'Escape')    { return 'Q' }
+        elseif ($k.Key -eq 'Escape' -or $k.Key -eq 'Q') { return 'Q' }
         else {
             $ch = ([string]$k.KeyChar).ToUpper()
             if ($items.key -contains $ch) { return $ch }
