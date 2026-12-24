@@ -5,7 +5,7 @@
 
 **한국어**: [README.md](./README.md) · [README.html](./README.html) / **English**: [README.en.md](./README.en.md) · [README.en.html](./README.en.html)
 
-Document date: 2026-11-20 · License: Apache License 2.0 · Unofficial helper (not affiliated with Anthropic)
+Document date: 2026-12-25 · License: Apache License 2.0 · Unofficial helper (not affiliated with Anthropic)
 
 > **Please read these 5 points before you start**
 >
@@ -13,7 +13,7 @@ Document date: 2026-11-20 · License: Apache License 2.0 · Unofficial helper (n
 > 2. Using Claude Code requires a **paid plan or account**. A free Claude.ai account alone is not enough.
 > 3. This kit is **Windows only**. (It does not work on macOS, Linux, or phones.)
 > 4. Menu **[3] Start** launches Claude Code **and passes every fixed disk in your computer (C:, D:, and so on) as an "additional working directory".** (If the Claude settings file already lists every disk, the kit does not pass them again; see Chapter 14.) Please read [13. Security and Data Flow](#13-security-and-data-flow).
-> 5. Menu **[8] Uninstall** **really deletes files.** "Delete everything" in particular cannot be undone.
+> 5. Menu **[8] Uninstall** **really deletes the program files.** Your settings, login, and conversation history are not deleted; if you choose `[2]`, they are **renamed and kept**. ([Chapter 12](#12-how-to-uninstall))
 
 > **The kit's screens are in Korean.** The menu text, prompts, and messages are shown in Korean. This English guide translates every screen you will meet (see 7-2 and the tables in each section).
 
@@ -122,7 +122,7 @@ git clone https://github.com/sodam-ai/Claude-Code_One-Click_Kit.git
 
 **Recommended location:** a short folder path without special characters, for example `C:\ClaudeKit`. The launcher wraps the path in quotes so Korean characters and spaces are handled, but not every combination was tested. If you run into trouble, move the folder to a short English path.
 
-> **The files you download may differ from this document.** The repository's release `v2.0.0` (2026-09-21) is the first one that includes the folder picker, sorting, and the uninstall-menu safety fix described here. `v1.0.0` (2026-04-20) is the **initial version** and does not have them. `v2.0.1` (2026-11-20) adds the settings integration of [3] Start (skipping `--add-dir`) and the LICENSE cleanup. After downloading, press [3] Start: if a screen titled **"어느 폴더에서 시작할까요?" ("Which folder should we start in?")** appears, your version matches this document. If not, it is an older version, so get **the latest release from the Releases page**.
+> **The files you download may differ from this document.** The repository's release `v2.0.0` (2026-09-21) is the first one that includes the folder picker, sorting, and the uninstall-menu safety fix described here. `v1.0.0` (2026-04-20) is the **initial version** and does not have them. `v2.0.1` (2026-11-20) adds the settings integration of [3] Start (skipping `--add-dir`) and the LICENSE cleanup. After downloading, press [3] Start: if a screen titled **"어느 폴더에서 시작할까요?" ("Which folder should we start in?")** appears, your version matches this document. If not, it is an older version, so get **the latest release from the Releases page**. The items under **Next version** in Chapter 16 (keeping settings on uninstall, the `A` key, and so on) are not released yet, so release files do not have them.
 
 **When Windows shows a warning**
 
@@ -224,8 +224,10 @@ Claude Code works **inside the folder it was started in**, so you choose a folde
      [1 ]  (recently used folder name)
      [2 ]  (recently used folder name)
 
+   ... 이 밖에 12개 더 있어요. [A] 를 누르면 전부 보여요.
+
    고른 곳 :  (full path of the highlighted line)
-   ↑↓ 로 고르고 Enter.   숫자·D 키는 그 줄로 이동.   S: 정렬 전환.   취소는 Esc.   [정렬: 수정 최신순]
+   ↑↓ 로 고르고 Enter.   숫자·D 키는 그 줄로 이동.   S: 정렬.   A: 전체/켠 폴더 전환.   취소는 Esc.   [정렬: 수정 최신순]
 ```
 
 (The layout is an example. Real folder names and colors will differ.)
@@ -240,23 +242,27 @@ Claude Code works **inside the folder it was started in**, so you choose a folde
 | 홈 폴더 / 지금까지 방식 | Home folder / the way it worked before |
 | 경로 직접 입력 / 목록에 없는 폴더 | Type a path manually / a folder that is not in the list |
 | 고른 곳 | Selected |
-| ↑↓ 로 고르고 Enter. 숫자·D 키는 그 줄로 이동. S: 정렬 전환. 취소는 Esc. | Choose with ↑↓ and press Enter. Number and D keys jump to that line. S: change sort order. Esc: cancel. |
+| ↑↓ 로 고르고 Enter. 숫자·D 키는 그 줄로 이동. S: 정렬. A: 전체/켠 폴더 전환. 취소는 Esc. | Choose with ↑↓ and press Enter. Number and D keys jump to that line. S: sort. A: switch between all folders and started folders. Esc: cancel. |
+| ... 이 밖에 12개 더 있어요. [A] 를 누르면 전부 보여요. | 12 more folders. Press [A] to see them all. |
 | ▲ 위에 더 있어요 / ▼ 아래에 더 있어요 | More above / more below |
 
 | Key | What it does |
 |---|---|
 | `↑` `↓` | Choose a line. |
 | `Enter` | Start Claude Code in the chosen folder. |
-| Numbers, `D` | **Only jump** to that numbered line. (It does not run immediately, so confirm with Enter. This prevents mistakes with two-digit numbers such as 10 and above.) |
+| Numbers, `D` | **Only jump** to that numbered line. (It does not run immediately, so confirm with Enter.) Number keys reach only 0–9; use the arrows or `PageDown` for 10 and above. |
 | `Home` `End` | Jump to the top / bottom. |
 | `PageUp` `PageDown` | Scroll one screen at a time. |
 | `S` | **Change the sort order** (table below). |
+| `A` | Switch between **only folders where you started Claude Code** and **all folders.** |
 | `Esc` | Cancel and go back to the menu. |
 
 **Where do the folders in the list come from?**
 
-- Folders where you have **actually started** Claude Code before (from the project list Claude Code records in `.claude.json`)
-- (If you installed the optional feature) folders you moved into with `cd` in chat (`menu-extra-folders.txt`, [Chapter 10](#10-automatic-folder-registration-optional))
+- **First screen:** only folders where you have **actually started** Claude Code before (from the project list Claude Code records in `.claude.json`).
+- **After pressing `A`:** all folders, including those the optional hook registered when you moved with `cd` (`menu-extra-folders.txt`, [Chapter 10](#10-automatic-folder-registration-optional)). The registration file is never deleted.
+- If there is **no record at all** of starting Claude Code, everything is shown from the start.
+- Folders with the same name also show the **parent folder name**, like `web  (shop)`.
 - Automatically **left out:** your own user folder itself, the Windows folder, folders that no longer exist, and duplicates.
 - If there are more lines than fit on screen, `▲ 위에 더 있어요` / `▼ 아래에 더 있어요` appear and the list **scrolls.** There is no limit on the number of folders.
 - For a folder that is not in the list (a new project included), press Enter on the top **`D` line** and **paste the folder path.** (Pressing Enter with nothing typed cancels. If the folder does not exist, it says `그런 폴더가 없어요`, "No such folder".)
@@ -333,7 +339,7 @@ That is all the kit does. **The AI's answering itself is done by Claude Code (An
      |- [3] Start    - folder picker - read only: .claude.json, menu-extra-folders.txt, settings.json
      |                 `- runs claude  (--add-dir is added only if settings.json lacks some disk)
      |- [5][6][7]    - claude update, claude doctor, claude --version
-     `- [8] Uninstall - deletes only the files and folders you choose
+     `- [8] Uninstall - removes the program; settings are renamed and kept
    (optional) tools\cd-hook - Claude Code hook --> adds folders to menu-extra-folders.txt
 ```
 
@@ -381,12 +387,12 @@ The kit menu runs these for you, so beginners do not need to type them.
 
 ### 10-1. Why is it useful?
 
-The option 3 list shows folders where you have **actually started** Claude Code. But a folder you moved into with `cd folder-path` while chatting with an already-running Claude is not in that record, so it does not appear. This optional feature **adds such folders to the list automatically.**
+The option 3 list shows folders where you have **actually started** Claude Code. But a folder you moved into with `cd folder-path` while chatting with an already-running Claude is not in that record, so it does not appear. This optional feature **adds such folders to the list automatically.** (Folders added this way appear on the option 3 screen after you press **`A`**.)
 
 ### 10-2. How does it work?
 
 - Using Claude Code's **hook** feature, a small program (`cd-folder-register.cjs`) runs just before a Bash or PowerShell command is executed.
-- That program looks in the command text for a **folder path with a drive letter** after `cd` or `Set-Location` (`sl`). If the folder really exists, it adds one line to `%APPDATA%\claude-code\menu-extra-folders.txt`. (It does not add it twice.)
+- That program looks in the command text for a **folder path with a drive letter** after `cd` or `Set-Location` (`sl`). If the folder really exists, it adds one line to `%APPDATA%\claude-code\menu-extra-folders.txt`. (It does not add it twice.) It also understands `cd /d`, `-LiteralPath`, `-Path`, the Git Bash `/d/folder` form, and multi-line commands. A `cd` inside pasted multi-line text (heredoc, `@'...'@`) is skipped.
 - It **never blocks or changes the command.** Whatever error occurs, it silently lets the command through.
 - Each command takes about **0.1 second** longer. (Author's PC measurement: about 95 ms on average.)
 
@@ -456,27 +462,38 @@ Double-click .bat ─▶ [3] Start ─▶ Choose a folder ─▶ Use Claude ─�
 
 1. Choose **`8` Uninstall** in the menu.
 2. Choose one of three:
-   - **[1] Remove the program only** — your settings, login, and conversation history are **kept.** (You can reinstall and continue later.)
-   - **[2] Delete everything** — removes the program, **then** also removes settings, login, and conversation history. **This cannot be undone.**
+   - **[1] Remove the program only** — settings, login, and conversation history are **left as they are.** (You can continue with them after reinstalling.)
+   - **[2] Also put away the settings** — settings, login, and conversation history are **not deleted; they are renamed and kept**, and then the program is removed.
    - **[3] Cancel**
    - Any other input (for example `9` or `n`) **deletes nothing**; it says `그 번호는 없어요` ("No such number") and goes back.
-3. **Even if you choose [2], the program is removed first, immediately.** Then it asks `[경고] 설정·로그인·대화기록을 모두 삭제합니다. 정말 진행할까요?` ("[Warning] This deletes all settings, login, and conversation history. Continue?") with **Y/N**, and that question applies **only to deleting the settings.** If you answer `N`, the settings and history stay, but the program has already been removed.
+3. **[2] first shows what will be kept and asks `Y/N`.** Nothing changes until you press `Y`, and with `N` the program also stays.
+4. The order is **rename the settings → remove the program.** If the settings cannot be renamed, the program is not removed either.
 
-**What gets removed, and where**
+**In these cases it stops without deleting anything.**
+
+- Claude Code is running (close every window with `/exit` and press again)
+- The settings folder value points somewhere risky, such as a whole drive or your user folder, or does not look like a Claude settings folder (`[2]` only)
+
+**Where things are**
 
 | What | Location | [1] | [2] |
 |---|---|:---:|:---:|
 | Program | `%USERPROFILE%\.local\bin\claude.exe` | Removed | Removed |
 | Program files | `%USERPROFILE%\.local\share\claude` | Removed | Removed |
 | npm global package | Runs `npm uninstall -g @anthropic-ai/claude-code`. (Its output is hidden so nothing shows on screen.) | Removed | Removed |
-| Settings, login, conversation history | `%USERPROFILE%\.claude` folder, `%USERPROFILE%\.claude.json` file | Kept | Removed if Y |
+| Settings, login, history (usual) | the `%USERPROFILE%\.claude` folder and the `%USERPROFILE%\.claude.json` file | Left as is | Renamed and kept |
+| Settings, login, history (PC with a moved settings folder) | the folder `CLAUDE_CONFIG_DIR` points to. In that case `%USERPROFILE%\.claude` is **not touched.** | Left as is | Renamed and kept |
 
-**What the kit does not remove**
+- **Kept names:** `.backup-date-time` is added after the original name. Remove that part to restore. (If you started Claude Code again in the meantime and a new folder with the same name appeared, rename the new one first.)
+- **The kept folder contains your login information.** If you are handing the PC to someone else or want it gone completely, check the contents and delete it yourself.
+- If files remain after removal, the screen says `일부를 지우지 못했어요` ("Some items could not be removed") and shows where.
+- If a **Claude installed another way** (such as WinGet) is still there, it does not report completion; it shows where that one is.
 
-- Claude Code installed another way, such as WinGet (remove it that same way)
-- The VS Code extension, the JetBrains plugin, and the desktop app (remove each separately. They also use `%USERPROFILE%\.claude`, so the folder can reappear if any of them remain.)
-- If you moved the Claude settings folder somewhere else, that folder (for example `%APPDATA%\claude-code`)
-- **The kit files themselves**, `menu-extra-folders.txt`, the optional hook, and the hook entries in `settings.json`
+**What the kit does not delete**
+
+- Claude Code installed another way, such as WinGet (remove it that way)
+- The VS Code extension, JetBrains plugin, and desktop app (remove each separately. They may use the same settings, so the settings folder can reappear while they remain.)
+- **The kit's own files**, `%APPDATA%\claude-code\menu-extra-folders.txt` (if your settings folder is that very location, it is kept together with it), and the optional hook and its entries in `settings.json`
 
 ### 12-2. Removing the optional feature (automatic folder registration)
 
@@ -510,7 +527,7 @@ This chapter says plainly what runs, what is read, and what leaves your computer
 | `%APPDATA%\claude-code\menu-extra-folders.txt` | Read (written by the optional hook) | To add folders you moved into with `cd` to the list |
 | The list of fixed disks | Read | To decide whether to pass them with `--add-dir` in option 3 |
 | The Claude settings file `settings.json` (the `CLAUDE_CONFIG_DIR` folder, otherwise `%USERPROFILE%\.claude`) | **Read only** | To see in option 3 whether every fixed disk is already listed under `permissions.additionalDirectories`. If so, `--add-dir` is skipped. It **does not modify, store, or send** the file, and if it cannot read it, it passes `--add-dir` as before. |
-| The files and folders in Chapter 12, during Uninstall (8) | **Delete** | Only when you explicitly choose it |
+| The files and folders in Chapter 12, during Uninstall (8) | Program: **delete**. Settings: **rename** | Only when you explicitly choose it |
 | Any other user files | Not touched | |
 
 ### 13-3. Risks you should know, and what to do
@@ -520,7 +537,7 @@ This chapter says plainly what runs, what is read, and what leaves your computer
 | **Running a script downloaded from the internet right away** ([1] Install, the `irm ... \| iex` style) | It runs downloaded content without checking it, so a fake or hijacked address would be dangerous. | The kit uses **only one Anthropic official address.** If you are still uneasy, install directly from the official page (<https://code.claude.com/docs/en/setup>), which also explains how to verify the signature of the installer. |
 | **Allowing every fixed disk with `--add-dir`** ([3] Start) | Claude is placed in a position where it can work with **files on every fixed disk** (C:, D:, and so on). Whether it asks before changing a file depends on Claude Code's permission settings, and this document does not vouch for those details. | Be careful on a PC that holds important data. If this bothers you, **run `claude` yourself in the folder you want** instead of using the kit's [3]. **Read what the AI asks to do** before you allow it. If you list disks yourself in the settings file (see 14-1), the same reach is open to every Claude run on this PC. |
 | **Trusting a folder ("Yes, I trust")** | It lets Claude read and run things in that folder. | Choose `Yes` only for folders whose source you know. |
-| **Uninstall (8)** | It really deletes files. | Read Chapter 12 and choose carefully. |
+| **Uninstall (8)** | It really deletes the program files. `[2]` renames the settings folder, which also affects the VS Code extension and desktop app, and your login information stays in the kept folder. | Read Chapter 12 and choose carefully. |
 | **The optional feature (hook)** | It reads the text of every Bash and PowerShell command. It modifies `settings.json`. | It does not store the command text and does not block commands. A backup is made automatically before installing. If you do not want it, do not install it. |
 
 ### 13-4. Logs and sensitive information
@@ -553,9 +570,9 @@ First, try menu **`6` Diagnose / troubleshoot**. `claude doctor` will tell you t
 | Symptom | Cause and fix |
 |---|---|
 | `최근 작업한 기록을 못 찾았어요` ("Could not find recent work records") | It means there is no folder where Claude Code was started yet. Paste a path using the `D` line. |
-| A folder I use is not in the list | If you **never started Claude Code in that folder**, there is no record. Enter it with `D`, or install the optional feature in Chapter 10. |
+| A folder I use is not in the list | First press **`A`** to see the full list. If it is still missing, you **never started Claude Code in that folder.** Enter it with `D`, or install the optional feature in Chapter 10. |
 | I moved with `cd` but it does not appear | Check that the optional feature is installed and that you tried in a **new session.** Run the check command in 14-3 below. |
-| Pressing `S` does not change the sort | Arrow keys and `S` do not work in a window where input is redirected; it switches to type-a-number style. Check that you are running it in a normal window (PowerShell or Windows Terminal). |
+| Pressing `S` or `A` does nothing | Arrow keys, `S` and `A` do not work in a window where input is redirected; it switches to type-a-number style. Check that you are running it in a normal window (PowerShell or Windows Terminal), and if Korean input is on, switch to English with the `한/영` key. |
 | `그런 폴더가 없어요` ("No such folder") | The path has a typo or the folder was deleted. Check the path again. |
 | `그 폴더로 들어갈 수 없어요` ("Cannot enter that folder") | The folder was deleted or renamed after the list was built. Choose again from the menu. |
 
@@ -692,6 +709,17 @@ Use the Issues page of the repository (<https://github.com/sodam-ai/Claude-Code_
 Click an item below to expand it. Version numbers follow the repository's tags and commit history.
 
 <details>
+<summary>Next version (not released yet) · 2026-12-25 · Safer uninstall, tidier folder list, stronger hook</summary>
+
+- **Uninstall `[2]` no longer deletes settings; it renames and keeps them.** It starts only after all questions are answered, and stops if Claude Code is running or the target looks risky.
+- On a PC that moved its settings folder (`CLAUDE_CONFIG_DIR`), it targets the **real settings folder** and leaves `%USERPROFILE%\.claude` alone. Before, it did the opposite: it deleted `.claude` and left the real settings.
+- If uninstall or update fails, it says so instead of reporting completion.
+- The folder list first shows **only folders where you started Claude Code**; press `A` to see all. Same-named folders show the parent folder name.
+- The optional hook now also understands `-LiteralPath`, `-Path`, `cd /d`, Git Bash paths, multi-line commands, and folder names containing `&`. **If you already installed it, run `install-cd-hook.cmd` again** to get the new hook.
+
+</details>
+
+<details>
 <summary>v2.0.1 · 2026-11-20 · Option 3 (Start): fewer repeated questions, LICENSE cleanup, documentation additions</summary>
 
 - Reduced the `Adding a new directory` question that appeared **on every launch** when starting from the home folder.
@@ -781,6 +809,7 @@ To be honest: the items below are ones **the author could not confirm directly**
 | `tools\cd-hook\install-cd-hook.cjs` · `install-cd-hook.cmd` | (Optional) the installer / double-click launcher |
 | `tools\cd-hook\check-cd-hook.cjs` | (Optional) status check tool (read-only) |
 | `tools\cd-hook\README-cd-folder-register.md` | (Optional) a short guide just for the hook (Korean) |
+| `tests\test-menu.ps1` · `test-hook.cjs` | Tests for development. They use fake folders only and are not needed to use the kit. |
 
 ### 17-2. Other locations on your computer (for reference)
 
@@ -888,7 +917,7 @@ To be honest: the items below are ones **the author could not confirm directly**
 
 - This kit is provided **"AS IS"** and makes **no warranty of any kind.**
 - **You are responsible for all results and damage** arising from using this kit.
-- Installing, uninstalling, and the optional feature **create, change, or delete files and settings on your computer.** In particular, menu 8 "Delete everything" **cannot be undone.**
+- Installing, uninstalling, and the optional feature **create, change, or delete files and settings on your computer.** In particular, menu 8 **deletes the program files**, and `[2]` renames your settings folder. Copy important data first.
 - **Costs, data handling, and the accuracy of results** from using Claude Code follow Anthropic's terms and your own judgment and responsibility. AI answers can be wrong, so check important things yourself.
 - The external facts in this document (requirements, terms, addresses, and so on) were checked on 2026-09-20 and may change afterwards.
 
