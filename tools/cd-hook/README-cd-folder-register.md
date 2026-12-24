@@ -27,7 +27,7 @@
 (훅은 이 위치를 고정으로 씁니다. 키트 `menu.ps1` 도 같은 위치를 읽습니다)
 
 ## 등록되지 않는 경로 (의도된 제외)
-- 홈 폴더, Windows 폴더, `node_modules` 하위, Claude 설정 폴더, `Temp\claude` 임시 폴더
+- 홈 폴더, Windows 폴더, `node_modules` 하위, `%APPDATA%\claude-code` 폴더(하위 포함), 드라이브 최상위(`D:\` 등), `Temp\claude` 임시 폴더
 - 존재하지 않는 폴더, 파일 경로, 드라이브 문자가 없는 상대경로
 
 ## 목록에 안 뜰 때 점검
