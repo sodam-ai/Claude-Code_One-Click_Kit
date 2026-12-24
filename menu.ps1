@@ -6,6 +6,7 @@
 # ============================================================
 
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
+$script:KitDir = $PSScriptRoot
 
 # --- PATH 보강: 네이티브 설치 위치 + npm 전역 (설치 직후에도 인식되게) ---
 $nativeBin = Join-Path $env:USERPROFILE '.local\bin'
@@ -46,12 +47,17 @@ function Invoke-Install {
     [void](Read-Host '   설치를 시작하려면 Enter (취소는 창 닫기)')
     Write-Host ''
     Write-Host '   설치 중이에요... 1~2분 걸릴 수 있어요.' -ForegroundColor Yellow
+    #  공식 설치 스크립트는 실패하면 exit 로 끝난다. 메뉴 안에서 바로 돌리면 메뉴까지 꺼지므로 따로 돌린다.
+    $code = 1
     try {
-        Invoke-RestMethod https://claude.ai/install.ps1 | Invoke-Expression
-    } catch {
+        $global:LASTEXITCODE = 0
+        & powershell -NoProfile -ExecutionPolicy Bypass -Command 'irm https://claude.ai/install.ps1 | iex'
+        $code = $LASTEXITCODE
+    } catch {}
+    if ($code -ne 0) {
         Write-Host ''
         Show-Line '   [설치 실패] 인터넷 또는 보안 프로그램 때문일 수 있어요.' 'Red'
-        Write-Host '   - 인터넷을 확인하고 다시 시도해 주세요.'
+        Write-Host '   - 위에 나온 메시지와 인터넷을 확인하고 다시 시도해 주세요.'
         Wait-Key; return
     }
     $env:PATH = "$nativeBin;$npmGlobal;$env:PATH"
@@ -140,17 +146,31 @@ function Get-TopLevelProjectKeys($raw) {
     return $keys
 }
 
+# ============================================================
+#  Claude 설정 위치
+#  CLAUDE_CONFIG_DIR 로 설정 폴더를 옮긴 PC 에서는 ~\.claude 가 아니라 그 폴더가 진짜 설정이다.
+# ============================================================
+function Get-ClaudeConfigDir {
+    if ($env:CLAUDE_CONFIG_DIR) { return $env:CLAUDE_CONFIG_DIR }
+    return [IO.Path]::Combine($env:USERPROFILE, '.claude')
+}
+
+#  '작업했던 폴더' 기록이 있을 수 있는 .claude.json 후보 (읽기 전용으로만 쓴다)
+function Get-ClaudeJsonPaths {
+    $list = @()
+    if ($env:CLAUDE_CONFIG_DIR) { $list += [IO.Path]::Combine($env:CLAUDE_CONFIG_DIR, '.claude.json') }
+    $list += [IO.Path]::Combine($env:APPDATA, 'claude-code\.claude.json')
+    $list += [IO.Path]::Combine($env:USERPROFILE, '.claude.json')
+    return @($list | Select-Object -Unique)
+}
+
 function Get-ProjectFolders {
     #  .claude.json 에서 "예전에 작업했던 폴더" 목록을 뽑는다.
     #  주의: ConvertFrom-Json 은 대소문자만 다른 중복 키가 있으면 통째로 실패한다
     #        (실측: 'C:/WINDOWS/System32' 와 'C:/WINDOWS/system32' 가 같이 있으면 터짐).
     #        그래서 정상 파싱을 먼저 시도하고, 실패하면 경로 키만 정규식으로 뽑는다.
-    $cands = @(
-        (Join-Path $env:APPDATA 'claude-code\.claude.json'),
-        (Join-Path $env:USERPROFILE '.claude.json')
-    )
     $keys = @()
-    foreach ($c in $cands) {
+    foreach ($c in (Get-ClaudeJsonPaths)) {
         if (-not (Test-Path -LiteralPath $c)) { continue }
         try { $raw = Get-Content -LiteralPath $c -Raw -Encoding UTF8 } catch { continue }
         if ([string]::IsNullOrWhiteSpace($raw)) { continue }
@@ -168,6 +188,10 @@ function Get-ProjectFolders {
             $keys += @(Get-TopLevelProjectKeys $raw)
         }
     }
+
+    #  여기까지가 'Claude 를 실제로 켠 폴더'. 기본 화면에는 이것만 보여준다.
+    $recorded = @{}
+    foreach ($n in $keys) { $recorded[([string]$n -replace '/', '\').TrimEnd('\').ToLower()] = $true }
 
     #  --- 채팅 중 cd 로 이동해 작업한 폴더도 목록에 뜨게 한다 (.claude.json 은 안 건드림) ---
     #  .claude.json 은 이 PC에서 이미 알려진 결함(중복 키로 파싱 실패)이 있어 직접 쓰지 않고,
@@ -188,7 +212,7 @@ function Get-ProjectFolders {
         $p = ([string]$n -replace '/', '\').TrimEnd('\')
         if ($p.Length -lt 3) { continue }
         if ($p -eq $env:USERPROFILE) { continue }
-        if ($win -and $p.ToLower().StartsWith($win.ToLower())) { continue }
+        if ($win -and ($p + '\').StartsWith($win.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { continue }
         if ($seen -contains $p.ToLower()) { continue }
         $seen += $p.ToLower()
         if (-not (Test-Path -LiteralPath $p -PathType Container)) { continue }
@@ -198,9 +222,18 @@ function Get-ProjectFolders {
             Name    = Split-Path $p -Leaf
             Last    = $item.LastWriteTime
             Created = $item.CreationTime
+            Started = $recorded.ContainsKey($p.ToLower())
         }
     }
     return @($found | Sort-Object Last -Descending)
+}
+
+#  화면에 보일 폴더 고르기. 켠 기록이 하나도 없으면 빈 목록 대신 전부 보여준다.
+#  (목록 파일 menu-extra-folders.txt 는 읽기만 하고 지우지 않는다)
+function Select-VisibleFolders($all, $showAll) {
+    $started = @($all | Where-Object { $_.Started })
+    if ($showAll -or $started.Count -eq 0) { return $all }
+    return $started
 }
 #  --- 이 폴더를 Claude 가 이미 "믿는다"고 기록했는지 본다 (읽기만 한다) -----
 #  기록이 없으면 Claude 를 켤 때 "이 폴더를 믿나요?" 창이 한 번 뜬다.
@@ -209,20 +242,17 @@ function Get-ProjectFolders {
 #  (대소문자만 다른 중복 키 때문에 ConvertFrom-Json 이 통째로 실패할 수 있어 글자로 찾는다)
 function Test-FolderTrusted($path) {
     $key = ([string]$path).Replace([char]92, [char]47).TrimEnd([char]47)
-    $cands = @(
-        (Join-Path $env:APPDATA 'claude-code\.claude.json'),
-        (Join-Path $env:USERPROFILE '.claude.json')
-    )
-    foreach ($c in $cands) {
+    foreach ($c in (Get-ClaudeJsonPaths)) {
         if (-not (Test-Path -LiteralPath $c)) { continue }
         try { $raw = Get-Content -LiteralPath $c -Raw -Encoding UTF8 } catch { continue }
         if ([string]::IsNullOrWhiteSpace($raw)) { continue }
-        $i = $raw.IndexOf('"' + $key + '"')
-        if ($i -lt 0) { continue }
+        $hit = [regex]::Match($raw, '"' + [regex]::Escape($key) + '"\s*:\s*\{')
+        if (-not $hit.Success) { continue }
         #  반드시 '이 폴더 블록 안'에서만 봐야 한다.
         #  뒤쪽을 넉넉히 잘라서 보면, 바로 다음 폴더의 값을 자기 것으로 착각한다.
-        $seg = $raw.Substring($i)
-        $nx  = [regex]::Match($seg.Substring(1), '"[A-Za-z]:/')
+        #  다음 폴더 = "경로": {  모양. 블록 안 설정값에 든 경로("C:/...")는 건너뛴다.
+        $seg = $raw.Substring($hit.Index)
+        $nx  = [regex]::Match($seg.Substring(1), '"[A-Za-z]:/[^"]*"\s*:\s*\{')
         if ($nx.Success) { $seg = $seg.Substring(0, $nx.Index + 1) }
         $m = [regex]::Match($seg, '"hasTrustDialogAccepted"\s*:\s*(true|false)')
         if ($m.Success) { return ($m.Groups[1].Value -eq 'true') }
@@ -240,9 +270,7 @@ function Test-DirsInSettings($dirs) {
     try {
         if ($null -eq $dirs -or $dirs.Count -eq 0) { return $false }
         #  Claude Code 가 실제로 읽는 설정 파일 하나만 본다(엉뚱한 파일을 믿고 접근을 잃지 않도록).
-        if ($env:CLAUDE_CONFIG_DIR) { $base = $env:CLAUDE_CONFIG_DIR }
-        else { $base = Join-Path $env:USERPROFILE '.claude' }
-        $f = Join-Path $base 'settings.json'
+        $f = Join-Path (Get-ClaudeConfigDir) 'settings.json'
         if (-not (Test-Path -LiteralPath $f)) { return $false }
         $raw = Get-Content -LiteralPath $f -Raw -Encoding UTF8 -ErrorAction Stop
         if ([string]::IsNullOrWhiteSpace($raw)) { return $false }
@@ -276,6 +304,18 @@ function Get-PickerWindow($count, $idx, $top, $height) {
     return @{ Top = $top; Room = $room }
 }
 
+#  --- 목록에 쓸 수 있는 창 높이. 안내가 두 줄이고, 긴 경로는 접혀서 줄을 더 먹는다 ---
+function Get-PickerHeight($height, $width, $hidden, $detail) {
+    $height--                          # 안내 둘째 줄
+    if ($hidden -gt 0) { $height-- }   # '더 있어요' 한 줄
+    if ($width -gt 0) {
+        $w = 14                        # '   고른 곳 :  '
+        foreach ($ch in ([string]$detail).ToCharArray()) { if ([int]$ch -ge 0x1100) { $w += 2 } else { $w++ } }
+        $height -= [Math]::Floor(($w - 1) / $width)
+    }
+    return [int]$height
+}
+
 #  --- 폴더 고르기 화면 그리기 (화살표로 오르내리는 목록) -----------------
 #  목록이 창보다 길 수 있으므로 "보이는 칸"만 그리고,
 #  고른 줄이 항상 화면 안에 있도록 시작 위치($top)가 따라 움직인다.
@@ -298,19 +338,26 @@ function Render-FolderPicker($entries, $idx, $top, $room, $hidden, $noneFound, $
 
     if ($last -lt ($entries.Count - 1)) { Show-Line '        ▼ 아래에 더 있어요' 'DarkGray' } else { Write-Host '' }
     if ($hidden -gt 0) {
-        Show-Line ('   ... 이 밖에 ' + $hidden + '개 더 있어요. [D] 로 직접 입력하세요.') 'DarkGray'
+        Show-Line ('   ... 이 밖에 ' + $hidden + '개 더 있어요. [A] 를 누르면 전부 보여요.') 'DarkGray'
     }
     Write-Host ''
     Show-Line ('   고른 곳 :  ' + $entries[$idx].Detail) 'Cyan'
-    $hint = '   ↑↓ 로 고르고 Enter.   숫자·D 키는 그 줄로 이동.   S: 정렬 전환.   취소는 Esc.'
+    #  한 줄에 다 쓰면 창에서 접혀 제목이 화면 밖으로 밀려난다. 80칸 창에도 들어가게 두 줄로 쓴다.
+    Show-Line '   ↑↓ 로 고르고 Enter.   숫자·D 키는 그 줄로 이동.   취소는 Esc.' 'Yellow'
+    $hint = '   S: 정렬.   A: 전체/켠 폴더 전환.'
     if ($sortName) { $hint += ('   [정렬: ' + $sortName + ']') }
     Show-Line $hint 'Yellow'
 }
 
 #  --- 폴백: 입력이 리다이렉트된 곳(자동 테스트 등)에서는 화살표를 읽을 수
 #      없으므로, 예전처럼 번호를 적어서 고른다. --------------------------
-function Select-StartFolder-Typed($entries, $hidden) {
+function Select-StartFolder-Typed($all) {
+    $modes = @(@{ Prop = 'Last'; Desc = $true })
+    $showAll = $false
     while ($true) {
+        $shown   = @(Select-VisibleFolders $all $showAll)
+        $hidden  = @($all).Count - $shown.Count
+        $entries = Build-FolderEntries $shown $modes 0
         Clear-Host
         Write-Host ''
         Show-Line '  ══════ 어느 폴더에서 시작할까요? ══════' 'Cyan'
@@ -320,13 +367,14 @@ function Select-StartFolder-Typed($entries, $hidden) {
             Show-Line ('        ' + $e.Detail) 'DarkGray'
         }
         if ($hidden -gt 0) {
-            Show-Line ('   ... 이 밖에 ' + $hidden + '개 더 있어요. [D] 로 직접 입력하세요.') 'DarkGray'
+            Show-Line ('   ... 이 밖에 ' + $hidden + '개 더 있어요. [A] 를 누르면 전부 보여요.') 'DarkGray'
         }
         Write-Host ''
         $ans = Read-Host '   번호 입력 (그냥 Enter = 0번 홈 폴더)'
         if ($null -eq $ans) { return $env:USERPROFILE }
         $ans = ([string]$ans).Trim().ToUpper()
         if ($ans -eq '') { return $env:USERPROFILE }
+        if ($ans -eq 'A') { $showAll = -not $showAll; continue }
 
         $sel = @($entries | Where-Object { $_.Key -eq $ans })[0]
         if ($null -eq $sel) {
@@ -361,11 +409,20 @@ function Build-FolderEntries($all, $sortModes, $sortIdx) {
         Label = '홈 폴더'; Note = '지금까지 방식'
         Detail = $env:USERPROFILE; Path = $env:USERPROFILE
     }
+    $same = @{}
+    foreach ($p in $sorted) { $same[$p.Name] = 1 + $same[$p.Name] }
     $i = 1
     foreach ($p in $sorted) {
+        $label = $p.Name
+        if ($same[$p.Name] -gt 1) {
+            $parent = Split-Path (Split-Path $p.Path -Parent) -Leaf
+            #  한 줄이 창 밖으로 넘치면 목록 높이 계산이 어긋나므로 길면 줄인다
+            if ($parent.Length -gt 20) { $parent = $parent.Substring(0, 18) + '..' }
+            if ($parent) { $label = "$($p.Name)  ($parent)" }
+        }
         $entries += [PSCustomObject]@{
             Key = [string]$i; Kind = 'folder'; Color = 'Gray'
-            Label = $p.Name; Note = ''
+            Label = $label; Note = ''
             Detail = $p.Path; Path = $p.Path
         }
         $i++
@@ -375,9 +432,11 @@ function Build-FolderEntries($all, $sortModes, $sortIdx) {
 
 function Select-StartFolder {
     $all  = @(Get-ProjectFolders)
-    #  예전엔 15개만 보여주고 나머지는 [D] 로 직접 쳐야만 갈 수 있었다.
-    #  이제는 전부 목록에 넣고, 화면에 안 들어가는 만큼만 아래로 스크롤한다.
-    $hidden = 0
+    #  기본은 Claude 를 실제로 켠 폴더만. A 키로 훅이 등록한 폴더까지 전부 본다.
+    #  화면에 안 들어가는 만큼은 아래로 스크롤한다.
+    $showAll = $false
+    $shown  = @(Select-VisibleFolders $all $showAll)
+    $hidden = $all.Count - $shown.Count
 
     #  --- 정렬 옵션(2026-09-19 추가): S 키로 순환. 기본값은 기존과 동일(수정 최신순) ---
     $sortModes = @(
@@ -392,9 +451,9 @@ function Select-StartFolder {
 
     #  화살표로 오르내릴 "한 줄짜리" 목록을 만든다 (직접 입력 → 홈 → 최근 폴더).
     #  전체 경로는 줄마다 찍지 않고, 지금 고른 줄만 아래에 크게 보여준다.
-    $entries = Build-FolderEntries $all $sortModes $sortIdx
+    $entries = Build-FolderEntries $shown $sortModes $sortIdx
 
-    if ([Console]::IsInputRedirected) { return (Select-StartFolder-Typed $entries $hidden) }
+    if ([Console]::IsInputRedirected) { return (Select-StartFolder-Typed $all) }
 
     #  (창을 코드로 강제로 키우는 기능은 빼다 - 실제 콘솔에서 목록이 두 번 격쳐 보이는 화면 손상이 실측되어 제거함.
     #   창을 더 크게 보고 싶으면 사용자가 직접 창 높이를 늘리면 된다 - 아래 계산은 그때마다 자동으로 맞춰진다.)
@@ -402,7 +461,9 @@ function Select-StartFolder {
     $top = 0
     while ($true) {
         $h = 30
-        try { $h = [Console]::WindowHeight } catch {}
+        $wide = 120
+        try { $h = [Console]::WindowHeight; $wide = [Console]::WindowWidth } catch {}
+        $h    = Get-PickerHeight $h $wide $hidden $entries[$idx].Detail
         $win  = Get-PickerWindow $entries.Count $idx $top $h
         $top  = $win.Top
         $room = $win.Room
@@ -429,16 +490,23 @@ function Select-StartFolder {
             Show-Line '   그런 폴더가 없어요. 경로를 다시 확인해 주세요.' 'Red'
             Start-Sleep -Milliseconds 1500
         }
-        elseif ($k.KeyChar -eq 's' -or $k.KeyChar -eq 'S') {
-            #  정렬 방식 순환 전환. 지금 고른 폴더는 경로로 다시 찾아서 유지 시도.
+        elseif ($k.Key -eq 'S' -or $k.KeyChar -eq 's' -or $k.Key -eq 'A' -or $k.KeyChar -eq 'a') {
+            #  S: 정렬 방식 순환.  A: 전체 보기 전환.  지금 고른 폴더는 경로로 다시 찾아 유지한다.
             $curPath = $entries[$idx].Path
-            $sortIdx = ($sortIdx + 1) % $sortModes.Count
-            $entries = Build-FolderEntries $all $sortModes $sortIdx
-            $again = $null
-            if ($curPath) { $again = @($entries | Where-Object { $_.Path -eq $curPath })[0] }
-            if ($again) { $idx = [array]::IndexOf($entries, $again) }
-            elseif ($null -eq $curPath) { $idx = 0 }   # [D] 줄은 항상 맨 위 고정이라 그대로 유지
-            else { $idx = 0 }
+            if ($k.Key -eq 'A' -or $k.KeyChar -eq 'a') {
+                $showAll = -not $showAll
+                $shown  = @(Select-VisibleFolders $all $showAll)
+                $hidden = $all.Count - $shown.Count
+            } else {
+                $sortIdx = ($sortIdx + 1) % $sortModes.Count
+            }
+            $entries = Build-FolderEntries $shown $sortModes $sortIdx
+            $idx = 0   # [D] 줄
+            if ($curPath) {
+                for ($j = 1; $j -lt $entries.Count; $j++) {
+                    if ($entries[$j].Path -eq $curPath) { $idx = $j; break }
+                }
+            }
             $top = 0
         }
         else {
@@ -446,6 +514,7 @@ function Select-StartFolder {
             #  (10~15번처럼 두 자리 번호가 있어서, 바로 실행하면 1을 누른 순간
             #   12번 대신 1번이 켜지는 사고가 난다. 이동만 시키고 Enter로 확정.)
             $ch = ([string]$k.KeyChar).ToUpper()
+            if ($k.Key -eq 'D') { $ch = 'D' }   # 한글 입력 상태 대비 (A·S 키와 같은 방식)
             for ($j = 0; $j -lt $entries.Count; $j++) {
                 if ($entries[$j].Key -eq $ch) { $idx = $j; break }
             }
@@ -558,9 +627,16 @@ function Invoke-Update {
         Wait-Key; return
     }
     Write-Host '   최신 버전으로 업데이트합니다...' -ForegroundColor Yellow
+    $global:LASTEXITCODE = 0
     claude update
+    $code = $LASTEXITCODE
     Write-Host ''
-    Show-Line '   완료. (네이티브 설치본은 평소에도 자동 최신화됩니다)' 'Green'
+    if ($code -eq 0) {
+        Show-Line '   완료. (네이티브 설치본은 평소에도 자동 최신화됩니다)' 'Green'
+    } else {
+        Show-Line "   업데이트하지 못했어요. (오류 코드 $code)" 'Red'
+        Write-Host '   위의 메시지를 확인하고, 메뉴 [6] 진단 을 눌러 보세요.'
+    }
     Wait-Key
 }
 
@@ -605,15 +681,77 @@ function Show-Version {
 }
 
 # ============================================================
-#  [8] 제거  (비가역 단계는 한 번 더 확인)
+#  [8] 제거  (프로그램은 삭제, 설정·기록은 삭제하지 않고 이름을 바꿔 보관)
 # ============================================================
+#  '설정 폴더'로 나온 경로를 치워도 되는지 본다. 안 되면 이유를, 되면 $null 을 돌려준다.
+function Test-ConfigDirUnsafe($dir) {
+    if ([string]::IsNullOrWhiteSpace($dir) -or $dir -notmatch '^[A-Za-z]:[\\/]') { return '드라이브 문자로 시작하는 전체 경로가 아니에요.' }
+    try { $full = [IO.Path]::GetFullPath($dir).TrimEnd('\') } catch { return '경로를 읽을 수 없어요.' }
+    if ($full.Length -le 3) { return '드라이브 전체를 가리켜요.' }
+    $p = $full + '\'
+    $ic = [StringComparison]::OrdinalIgnoreCase
+    foreach ($keep in $env:USERPROFILE, $env:APPDATA, $env:LOCALAPPDATA, $env:WINDIR, $env:ProgramFiles, $script:KitDir) {
+        if ($keep -and ($keep.TrimEnd('\') + '\').StartsWith($p, $ic)) { return '사용자 폴더처럼 중요한 폴더이거나 그 위 폴더예요.' }
+    }
+    if ($env:WINDIR -and $p.StartsWith($env:WINDIR + '\', $ic)) { return 'Windows 폴더 안이에요.' }
+    #  프로그램 폴더 안에 설정이 있으면, 보관해 둔 것까지 프로그램 삭제 때 함께 지워진다
+    foreach ($gone in [IO.Path]::Combine($env:USERPROFILE, '.local\share\claude'), [IO.Path]::Combine($env:APPDATA, 'npm\node_modules')) {
+        if ($p.StartsWith($gone + '\', $ic)) { return '프로그램을 지울 때 함께 지워지는 폴더 안이에요.' }
+    }
+    if ((Test-Path -LiteralPath $full) -and (Split-Path $full -Leaf) -ne '.claude' -and
+        -not (Test-Path -LiteralPath "$full\.claude.json") -and -not (Test-Path -LiteralPath "$full\.credentials.json")) {
+        return 'Claude 설정 폴더처럼 보이지 않아요.'
+    }
+    return $null
+}
+
+#  'claude' 명령으로 실행되는 파일들. (데스크톱 앱이 만든 WindowsApps 별칭은 뺀다)
+function Get-ClaudeCommandPaths {
+    return @(Get-Command claude -All -CommandType Application, ExternalScript -ErrorAction SilentlyContinue |
+        ForEach-Object { $_.Source } | Where-Object { $_ -and $_ -notlike '*\WindowsApps\*' })
+}
+
+#  지우려는 Claude 가 지금 켜져 있는지. (다른 곳에 깔린 데스크톱 앱의 claude.exe 는 세지 않는다)
+function Test-ClaudeRunning {
+    $roots = @($nativeBin, [IO.Path]::Combine($env:USERPROFILE, '.local\share\claude'), [IO.Path]::Combine($env:APPDATA, 'npm'))
+    if ($env:LOCALAPPDATA) { $roots += [IO.Path]::Combine($env:LOCALAPPDATA, 'Microsoft\WinGet') }
+    $roots += @(Get-ClaudeCommandPaths | ForEach-Object { Split-Path $_ -Parent })
+    foreach ($p in @(Get-Process -Name claude -ErrorAction SilentlyContinue)) {
+        if (-not $p.Path) { return $true }   # 어디서 켰는지 알 수 없으면 켜져 있다고 본다
+        foreach ($r in $roots) {
+            if ($p.Path.StartsWith($r + '\', [StringComparison]::OrdinalIgnoreCase)) { return $true }
+        }
+    }
+    return $false
+}
+
+#  지우지 않고 이름만 바꿔 보관한다. 하나라도 실패하면 이미 바꾼 것을 되돌린다.
+function Move-ToBackup($paths) {
+    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+    $moved = @()
+    foreach ($p in $paths) {
+        $dst = "$p.backup-$stamp"
+        $n = 2
+        while (Test-Path -LiteralPath $dst) { $dst = "$p.backup-$stamp-$n"; $n++ }
+        try {
+            [IO.Directory]::Move($p, $dst)   # 파일에도 쓸 수 있고, 전부 옮기거나 전혀 안 옮긴다
+            $moved += [PSCustomObject]@{ From = $p; To = $dst }
+        } catch {
+            foreach ($m in $moved) { try { [IO.Directory]::Move($m.To, $m.From) } catch {} }
+            #  되돌리기까지 실패한 것은 어디에 있는지 알려줘야 한다
+            return @{ Ok = $false; Failed = $p; Moved = @($moved | Where-Object { Test-Path -LiteralPath $_.To }) }
+        }
+    }
+    return @{ Ok = $true; Moved = $moved }
+}
+
 function Invoke-Uninstall {
     Clear-Host
     Show-Line '  ============================================' 'Cyan'
     Show-Line '     제거' 'Cyan'
     Show-Line '  ============================================' 'Cyan'
-    Write-Host '     [1] 프로그램만 지우기   (설정·기록은 남김)'
-    Write-Host '     [2] 전부 지우기         (설정·로그인·기록까지 / 되돌릴 수 없음)'
+    Write-Host '     [1] 프로그램만 지우기   (설정·기록은 그대로)'
+    Write-Host '     [2] 설정까지 치우기     (설정·로그인·기록은 지우지 않고 이름을 바꿔 보관)'
     Write-Host '     [3] 취소'
     Write-Host ''
     $u = (Read-Host '   선택 (1-3)').Trim()
@@ -623,27 +761,94 @@ function Invoke-Uninstall {
         Show-Line '   그 번호는 없어요. 아무것도 지우지 않았습니다.' 'Yellow'
         Wait-Key; return
     }
+    if (Test-ClaudeRunning) {
+        Write-Host ''
+        Show-Line '   Claude Code 가 켜져 있어요. 아무것도 지우지 않았습니다.' 'Yellow'
+        Write-Host '   Claude 창을 모두 닫고 (/exit) 다시 눌러 주세요.'
+        Wait-Key; return
+    }
+
+    #  --- 질문은 모두 여기서 끝낸다. 답을 받기 전에는 아무것도 바꾸지 않는다. ---
+    $targets = @()
+    if ($u -eq '2') {
+        $cfg = Get-ClaudeConfigDir
+        $why = Test-ConfigDirUnsafe $cfg
+        if ($why) {
+            Write-Host ''
+            Show-Line '   설정 폴더를 안전하게 치울 수 없어서 아무것도 바꾸지 않았습니다.' 'Red'
+            Write-Host "   위치 : $cfg"
+            Write-Host "   이유 : $why"
+            Write-Host '   프로그램만 지우려면 [1] 을 고르세요.'
+            Wait-Key; return
+        }
+        $cfg = [IO.Path]::GetFullPath($cfg).TrimEnd('\')
+        $targets = @($cfg)
+        if (-not $env:CLAUDE_CONFIG_DIR) { $targets += [IO.Path]::Combine($env:USERPROFILE, '.claude.json') }
+        $targets = @($targets | Where-Object { Test-Path -LiteralPath $_ })
+
+        Write-Host ''
+        if ($targets.Count) {
+            Show-Line '   아래를 지우지 않고, 이름 뒤에 .backup-날짜 를 붙여 보관합니다.' 'Yellow'
+            foreach ($t in $targets) { Write-Host "     $t" }
+            Write-Host '   VS Code 확장·Claude 데스크톱 앱도 이 설정을 함께 써요. 켜져 있으면 먼저 닫아 주세요.'
+        } else {
+            Write-Host '   보관할 설정 폴더가 없어요. 프로그램만 지웁니다.'
+        }
+        $dot = [IO.Path]::Combine($env:USERPROFILE, '.claude')
+        if ($env:CLAUDE_CONFIG_DIR -and (Test-Path -LiteralPath $dot) -and $dot -ne $cfg) {
+            Write-Host "   손대지 않는 폴더 : $dot  (설정 위치를 옮긴 PC라서요)"
+        }
+        $yn = (Read-Host '   프로그램을 지우고 진행할까요? (Y / N)').Trim().ToUpper()
+        if ($yn -ne 'Y') { Write-Host '   아무것도 바꾸지 않았습니다.'; Wait-Key; return }
+    }
+
+    #  --- 설정을 먼저 옮긴다. 실패하면 프로그램은 손대지 않는다. ---
+    $moved = @()
+    if ($targets.Count) {
+        $r = Move-ToBackup $targets
+        if (-not $r.Ok) {
+            Write-Host ''
+            Show-Line '   설정을 옮기지 못해서 프로그램도 지우지 않았어요.' 'Red'
+            Write-Host "   막힌 곳 : $($r.Failed)"
+            foreach ($m in $r.Moved) { Write-Host "   옮겨진 채 남은 것 : $($m.To)" }
+            Write-Host '   Claude·VS Code 등을 모두 닫고 다시 해 주세요.'
+            Wait-Key; return
+        }
+        $moved = $r.Moved
+    }
 
     Write-Host ''
     Write-Host '   프로그램을 제거하는 중...' -ForegroundColor Yellow
     $exe = Join-Path $nativeBin 'claude.exe'
-    if (Test-Path $exe) { Remove-Item $exe -Force -ErrorAction SilentlyContinue }
+    #  -LiteralPath: 사용자 폴더 이름의 [ ] 를 검색 기호로 읽지 않게 한다
+    if (Test-Path -LiteralPath $exe) { Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue }
     $share = Join-Path $env:USERPROFILE '.local\share\claude'
-    if (Test-Path $share) { Remove-Item $share -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-Path -LiteralPath $share) { Remove-Item -LiteralPath $share -Recurse -Force -ErrorAction SilentlyContinue }
     cmd /c "npm uninstall -g @anthropic-ai/claude-code >nul 2>&1"
-    Show-Line '   프로그램 제거 완료.' 'Green'
 
-    if ($u -eq '1') { Wait-Key; return }
+    #  지웠다고 말하기 전에 정말 없어졌는지 확인한다
+    $npmPkg = Join-Path $env:APPDATA 'npm\node_modules\@anthropic-ai\claude-code'
+    $left = @($exe, $share, $npmPkg | Where-Object { Test-Path -LiteralPath $_ })
+    if ($left.Count) {
+        Show-Line '   일부를 지우지 못했어요.' 'Red'
+        foreach ($l in $left) { Write-Host "     $l" }
+        Write-Host '   Claude 창을 모두 닫고 [8] → [1] 을 다시 눌러 주세요.'
+    } elseif (($other = @(Get-ClaudeCommandPaths)).Count) {
+        Show-Line '   다른 방법으로 설치한 Claude 가 남아 있어요. 키트는 이것은 지우지 않아요.' 'Yellow'
+        foreach ($o in $other) { Write-Host "     $o" }
+        Write-Host '   설치했던 방법으로 지우세요. (WinGet 이면  winget uninstall Anthropic.ClaudeCode)'
+    } else {
+        Show-Line '   프로그램 제거 완료.' 'Green'
+    }
 
-    Write-Host ''
-    Show-Line '   [경고] 설정·로그인·대화기록을 모두 삭제합니다. 정말 진행할까요?' 'Red'
-    $yn = (Read-Host '   삭제하려면 Y, 남기려면 N').Trim().ToUpper()
-    if ($yn -ne 'Y') { Write-Host '   설정과 기록은 남겨두었습니다.'; Wait-Key; return }
-    $cfgDir = Join-Path $env:USERPROFILE '.claude'
-    $cfgJson = Join-Path $env:USERPROFILE '.claude.json'
-    if (Test-Path $cfgDir) { Remove-Item $cfgDir -Recurse -Force -ErrorAction SilentlyContinue }
-    if (Test-Path $cfgJson) { Remove-Item $cfgJson -Force -ErrorAction SilentlyContinue }
-    Show-Line '   전부 제거 완료.' 'Green'
+    if ($moved.Count) {
+        Write-Host ''
+        Show-Line '   설정·기록은 여기에 보관했어요.' 'Cyan'
+        foreach ($m in $moved) { Write-Host "     $($m.To)" }
+        Write-Host '   되돌리기 : 이름 끝의  .backup-날짜  를 지우면 됩니다.'
+        Write-Host '              같은 이름의 폴더가 새로 생겼으면 그것부터 다른 이름으로 바꾸세요.'
+        Write-Host '   로그인 정보가 들어 있어요. PC를 넘기거나 완전히 없애려면 직접 삭제하세요.' -ForegroundColor Yellow
+    }
     Wait-Key
 }
 
@@ -711,7 +916,7 @@ function Read-Choice-Interactive {
         if     ($k.Key -eq 'UpArrow')   { $idx = ($idx - 1 + $items.Count) % $items.Count }
         elseif ($k.Key -eq 'DownArrow') { $idx = ($idx + 1) % $items.Count }
         elseif ($k.Key -eq 'Enter')     { return $items[$idx].key }
-        elseif ($k.Key -eq 'Escape')    { return 'Q' }
+        elseif ($k.Key -eq 'Escape' -or $k.Key -eq 'Q') { return 'Q' }
         else {
             $ch = ([string]$k.KeyChar).ToUpper()
             if ($items.key -contains $ch) { return $ch }

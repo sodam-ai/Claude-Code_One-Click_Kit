@@ -3,9 +3,9 @@
 > A **Korean-first helper** that installs, runs, and manages Claude Code on Windows using **only numbers and arrow keys**.
 > Written so that people using computers, AI, or electronic devices for the **first time** can follow along, with jargon explained in plain words.
 
-**한국어**: [README.md](./README.md) · [README.html](./README.html) / **English**: [README.en.md](./README.en.md) · [README.en.html](./README.en.html)
+**English** (this document) / **한국어**: [README.md](./README.md)
 
-Document date: 2026-11-20 · License: Apache License 2.0 · Unofficial helper (not affiliated with Anthropic)
+Document date: 2026-12-25 · License: Apache License 2.0 · Unofficial helper (not affiliated with Anthropic)
 
 > **Please read these 5 points before you start**
 >
@@ -13,21 +13,35 @@ Document date: 2026-11-20 · License: Apache License 2.0 · Unofficial helper (n
 > 2. Using Claude Code requires a **paid plan or account**. A free Claude.ai account alone is not enough.
 > 3. This kit is **Windows only**. (It does not work on macOS, Linux, or phones.)
 > 4. Menu **[3] Start** launches Claude Code **and passes every fixed disk in your computer (C:, D:, and so on) as an "additional working directory".** (If the Claude settings file already lists every disk, the kit does not pass them again; see Chapter 14.) Please read [13. Security and Data Flow](#13-security-and-data-flow).
-> 5. Menu **[8] Uninstall** **really deletes files.** "Delete everything" in particular cannot be undone.
+> 5. Menu **[8] Uninstall** **really deletes the program files.** Your settings, login, and conversation history are not deleted; if you choose `[2]`, they are **renamed and kept**. ([Chapter 12](#12-how-to-uninstall))
 
 > **The kit's screens are in Korean.** The menu text, prompts, and messages are shown in Korean. This English guide translates every screen you will meet (see 7-2 and the tables in each section).
+
+> **⚠️ Read this first if you use an older release.** In the release ZIP files up to `v2.0.1`, menu **8 → [2]** **permanently deletes** your settings, login, and conversation history instead of keeping them. Download again with **Code → Download ZIP**. ([3-1](#3-1-getting-the-kit))
+
+**Where should I start reading?**
+
+| I am | Read |
+|---|---|
+| Someone who just wants to use it | Chapters 1–7, 12, 14, 15 |
+| A developer or maintainer | Chapters 8–11, 13, 16–18 |
+
+> **If a diagram shows up as text:** the diagrams here use Mermaid. Notepad and some editors show them as code. Open the page on GitHub, or read the **table under each diagram**, which says the same thing.
 
 ## Table of Contents
 
 - [1. What is this kit?](#1-what-is-this-kit)
+  - [1-1. Main features](#1-1-main-features)
 - [2. Prerequisites and Required Software](#2-prerequisites-and-required-software)
 - [3. How to Download](#3-how-to-download)
 - [4. How to Install](#4-how-to-install)
 - [5. Quick Start (3 Steps)](#5-quick-start-3-steps)
 - [6. How to Run](#6-how-to-run)
 - [7. How to Use](#7-how-to-use)
+  - [7-6. Settings](#7-6-settings)
 - [8. How It Works](#8-how-it-works)
 - [9. Command Reference](#9-command-reference)
+  - [9-4. Test, build, and deploy](#9-4-test-build-and-deploy-developers-and-maintainers)
 - [10. Automatic Folder Registration (Optional)](#10-automatic-folder-registration-optional)
 - [11. Workflow](#11-workflow)
 - [12. How to Uninstall](#12-how-to-uninstall)
@@ -50,6 +64,39 @@ The **One-Click Kit** is a small helper that **turns those hard-to-remember comm
 
 > The two files must always be in the **same folder**. If you move only one of them, the kit will not start.
 
+### 1-1. Main features
+
+| Feature | What it does |
+|---|---|
+| Numbered menu | Install, start, update, diagnose, check version, and uninstall with numbers or arrows |
+| Folder picker | Recent folders, type a path, six sort orders, show all |
+| First-time folder notice | Warns you before the "Do you trust this folder?" prompt, where a plain Enter quits |
+| Safe uninstall | Settings, login, and history are not deleted; on request they are renamed and kept |
+| Automatic folder registration (optional) | Adds folders you `cd` into inside Claude to the list (needs Node.js) |
+
+The menu looks like this. (Text from a real run; only the user name is replaced. The screen is in Korean.)
+
+```text
+  ══════════ Claude Code  원클릭 키트 ══════════
+     상태  설치됨        사용자  (your name)
+
+   ── 처음이라면 (딱 한 번만) ───────────────
+     [1]  설치하기          Claude Code 깔기
+     [2]  로그인·계정 안내  어떤 계정이 필요한가요
+
+   ── 사용하기 (매번) ──────────────────────
+     [3]  시작하기          바로 Claude 실행
+     [4]  도움말·명령어     Claude 안에서 쓰는 명령
+
+   ── 관리 / 문제 해결 ─────────────────────
+     [5]  업데이트          최신 버전으로
+     [6]  진단·문제 해결    안 될 때 자동 점검
+     [7]  버전 확인
+     [8]  제거              깔끔하게 지우기
+
+     [Q]  종료
+```
+
 ### Plain-language glossary
 
 | Term | What it means |
@@ -58,7 +105,7 @@ The **One-Click Kit** is a small helper that **turns those hard-to-remember comm
 | PowerShell | A text-command program that already comes with Windows. This kit's menu runs on top of it. You do not have to install it. |
 | Folder | A container for files (a directory). Claude Code works based on the folder you started it in. |
 | Login | Proving the account is yours. On first start, Claude Code opens your web browser so you can log in. |
-| Plan | A kind of paid Claude subscription: Pro, Max, Team, Enterprise, and so on. |
+| Plan | A kind of paid Claude subscription: Pro, Max, Ultra, Team, Enterprise, and so on. |
 | Install script | A small bundle of commands that downloads and sets up a program. This kit uses only the one from Anthropic's official address. |
 | Hook | A small program that runs automatically when another program does something. In this kit it is used only by the **optional feature** ([Chapter 10](#10-automatic-folder-registration-optional)). |
 | Node.js | A tool for running JavaScript programs. The kit itself does not need it; only the **optional feature (Chapter 10)** does. |
@@ -87,17 +134,17 @@ The **One-Click Kit** is a small helper that **turns those hard-to-remember comm
 
 | Item | Required? | Notes |
 |---|---|---|
-| Windows 10 1809 or later / Windows 11 | **Required** | Official Claude Code requirement. The kit was tested on Windows 11 on the author's PC; behavior on Windows 10 is **unconfirmed**. |
+| Windows 10 1809 or later / Windows 11 | **Required** | The official page says `Windows 10 1809+` or `Windows Server 2019+`. The kit was tested on Windows 11 on the author's PC; behavior on Windows 10 is **unconfirmed**. |
 | 4 GB or more RAM, x64 or ARM64 processor | **Required** | Official Claude Code requirement. |
 | Internet connection | **Required** | |
-| A Claude account (Pro, Max, Team, Enterprise, or Console) | **Required** | The free Claude.ai plan does not include Claude Code. |
+| A Claude account (Pro, Max, Ultra, Team, Enterprise, or Console) | **Required** | The free Claude.ai plan does not include Claude Code. |
 | Being in a country supported by Anthropic | **Required** | Official Anthropic requirement. See the list at [anthropic.com/supported-countries](https://www.anthropic.com/supported-countries). |
 | Windows PowerShell 5.1 | Required (built in) | Included with Windows 10 and 11. **You do not need to install it.** |
 | Node.js | **Not needed** | Not needed for Claude Code or for the kit itself. (Only the optional feature in Chapter 10 needs it.) |
 | Git for Windows | Optional | If present, Claude Code can use its Bash tool. If absent, Claude Code uses PowerShell instead and works normally. |
 | Administrator rights | **Not needed** | The official documentation says installing Claude Code does not require administrator rights. |
 
-> These requirements come from Anthropic's official setup page (<https://code.claude.com/docs/en/setup>), **checked on 2026-09-20**. Anthropic may change them, so please check the official page before installing.
+> These requirements come from Anthropic's official setup page (<https://code.claude.com/docs/en/setup>), **checked on 2026-12-25**. Anthropic may change them, so please check the official page before installing.
 
 **Does the black window feel scary?** There is also a mouse-driven **Claude desktop app** ([claude.com/download](https://claude.com/download)). You do not need this kit for it, and the same account requirements apply.
 
@@ -122,7 +169,9 @@ git clone https://github.com/sodam-ai/Claude-Code_One-Click_Kit.git
 
 **Recommended location:** a short folder path without special characters, for example `C:\ClaudeKit`. The launcher wraps the path in quotes so Korean characters and spaces are handled, but not every combination was tested. If you run into trouble, move the folder to a short English path.
 
-> **The files you download may differ from this document.** The repository's release `v2.0.0` (2026-09-21) is the first one that includes the folder picker, sorting, and the uninstall-menu safety fix described here. `v1.0.0` (2026-04-20) is the **initial version** and does not have them. `v2.0.1` (2026-11-20) adds the settings integration of [3] Start (skipping `--add-dir`) and the LICENSE cleanup. After downloading, press [3] Start: if a screen titled **"어느 폴더에서 시작할까요?" ("Which folder should we start in?")** appears, your version matches this document. If not, it is an older version, so get **the latest release from the Releases page**.
+> **Check which files you have.** This document describes the **latest files** on the repository's `main` branch. **Method A (Code → Download ZIP)** or **Method B (git)** gives you exactly that.
+> The ZIP files on the Releases page up to `v2.0.1` (2026-11-20) **do not contain** the fixes listed under "Next version" in [Chapter 16](#16-update-summary). Most importantly, menu 8 → `[2]` **permanently deletes** settings, login, and history.
+> How to tell: if the bottom of the `3` Start screen shows `A: 전체/켠 폴더 전환`, you have the latest files.
 
 **When Windows shows a warning**
 
@@ -133,12 +182,13 @@ git clone https://github.com/sodam-ai/Claude-Code_One-Click_Kit.git
 
 - Choosing **[1] Install** in the kit downloads the install script from **Anthropic's official address** `https://claude.ai/install.ps1` and runs it immediately. You do not have to download anything else.
 - To install without the kit (Anthropic's official instructions, in PowerShell):
+  - To open PowerShell: press the `Windows` key, type `PowerShell`, and press Enter
 
 ```
 irm https://claude.ai/install.ps1 | iex
 ```
 
-- WinGet (`winget install Anthropic.ClaudeCode`) is another official method. Note that a WinGet install **does not update automatically** and is **not removed** by the kit's [8] Uninstall. (Remove it with WinGet.)
+- WinGet (`winget install Anthropic.ClaudeCode`) is another official method. Note that a WinGet install **does not update automatically** and is **not removed** by the kit's [8] Uninstall. (WinGet update: `winget upgrade Anthropic.ClaudeCode`, remove: `winget uninstall Anthropic.ClaudeCode`)
 
 ## 4. How to Install
 
@@ -158,7 +208,8 @@ Install this only if you want folders you moved into by telling Claude `cd folde
 
 1. Install **Node.js** (<https://nodejs.org>).
 2. In the kit folder, open the `tools\cd-hook` folder and **double-click** `install-cd-hook.cmd`.
-3. If you see `[완료]` ("Done") and `자체 테스트: 통과` ("Self-test: passed") at the end, it worked.
+3. It worked only if you see **both** `[완료]` ("Done") and `자체 테스트: 통과` ("Self-test: passed"). (`[완료]` can appear together with `자체 테스트: 실패` ("failed"), so check both lines.)
+   - The installer stops if the Claude settings folder does not exist. **Run Claude Code once first.**
 4. It takes effect in a **new Claude Code session.**
 
 ## 5. Quick Start (3 Steps)
@@ -194,6 +245,8 @@ After that, just tell it what to do. Example: `Sort the photos in this folder by
 | Number `1`–`8` | Run that number **immediately.** |
 | `Q` or `Esc` | Close the kit. |
 
+> Where arrow keys cannot be used (input is redirected), type a number and press Enter. Five empty Enters in a row close the kit.
+
 The top of the screen shows `상태  설치됨` ("Status: installed", or `아직 설치 안 됨`, "not installed yet") and your Windows user name.
 
 ### 7-2. Full menu description
@@ -224,8 +277,11 @@ Claude Code works **inside the folder it was started in**, so you choose a folde
      [1 ]  (recently used folder name)
      [2 ]  (recently used folder name)
 
+   ... 이 밖에 12개 더 있어요. [A] 를 누르면 전부 보여요.
+
    고른 곳 :  (full path of the highlighted line)
-   ↑↓ 로 고르고 Enter.   숫자·D 키는 그 줄로 이동.   S: 정렬 전환.   취소는 Esc.   [정렬: 수정 최신순]
+   ↑↓ 로 고르고 Enter.   숫자·D 키는 그 줄로 이동.   취소는 Esc.
+   S: 정렬.   A: 전체/켠 폴더 전환.   [정렬: 수정 최신순]
 ```
 
 (The layout is an example. Real folder names and colors will differ.)
@@ -240,24 +296,29 @@ Claude Code works **inside the folder it was started in**, so you choose a folde
 | 홈 폴더 / 지금까지 방식 | Home folder / the way it worked before |
 | 경로 직접 입력 / 목록에 없는 폴더 | Type a path manually / a folder that is not in the list |
 | 고른 곳 | Selected |
-| ↑↓ 로 고르고 Enter. 숫자·D 키는 그 줄로 이동. S: 정렬 전환. 취소는 Esc. | Choose with ↑↓ and press Enter. Number and D keys jump to that line. S: change sort order. Esc: cancel. |
+| ↑↓ 로 고르고 Enter. 숫자·D 키는 그 줄로 이동. 취소는 Esc. | Choose with ↑↓ and press Enter. Number and D keys jump to that line. Esc: cancel. |
+| S: 정렬. A: 전체/켠 폴더 전환. | S: sort. A: switch between all folders and started folders. |
+| ... 이 밖에 12개 더 있어요. [A] 를 누르면 전부 보여요. | 12 more folders. Press [A] to see them all. |
 | ▲ 위에 더 있어요 / ▼ 아래에 더 있어요 | More above / more below |
 
 | Key | What it does |
 |---|---|
 | `↑` `↓` | Choose a line. |
 | `Enter` | Start Claude Code in the chosen folder. |
-| Numbers, `D` | **Only jump** to that numbered line. (It does not run immediately, so confirm with Enter. This prevents mistakes with two-digit numbers such as 10 and above.) |
+| Numbers, `D` | **Only jump** to that numbered line. (It does not run immediately, so confirm with Enter.) Number keys reach only 0–9; use the arrows or `PageDown` for 10 and above. |
 | `Home` `End` | Jump to the top / bottom. |
 | `PageUp` `PageDown` | Scroll one screen at a time. |
 | `S` | **Change the sort order** (table below). |
+| `A` | Switch between **only folders where you started Claude Code** and **all folders.** |
 | `Esc` | Cancel and go back to the menu. |
 
 **Where do the folders in the list come from?**
 
-- Folders where you have **actually started** Claude Code before (from the project list Claude Code records in `.claude.json`)
-- (If you installed the optional feature) folders you moved into with `cd` in chat (`menu-extra-folders.txt`, [Chapter 10](#10-automatic-folder-registration-optional))
-- Automatically **left out:** your own user folder itself, the Windows folder, folders that no longer exist, and duplicates.
+- **First screen:** only folders where you have **actually started** Claude Code before (from the project list Claude Code records in `.claude.json`).
+- **After pressing `A`:** all folders, including those the optional hook registered when you moved with `cd` (`menu-extra-folders.txt`, [Chapter 10](#10-automatic-folder-registration-optional)). The registration file is never deleted.
+- If there is **no record at all** of starting Claude Code, everything is shown from the start.
+- Folders with the same name also show the **parent folder name**, like `web  (shop)`.
+- Automatically **left out:** your own user folder itself, the Windows folder, drive roots (such as `D:\`), folders that no longer exist, and duplicates.
 - If there are more lines than fit on screen, `▲ 위에 더 있어요` / `▼ 아래에 더 있어요` appear and the list **scrolls.** There is no limit on the number of folders.
 - For a folder that is not in the list (a new project included), press Enter on the top **`D` line** and **paste the folder path.** (Pressing Enter with nothing typed cancels. If the folder does not exist, it says `그런 폴더가 없어요`, "No such folder".)
 
@@ -284,7 +345,7 @@ In a folder it has never opened, Claude Code asks once: **"Do you trust this fol
 
 1. A notice appears: `[이 폴더는 Claude 로 처음 여는 곳이에요]` ("This folder is being opened with Claude for the first time").
 2. When Claude's question appears shortly after, **press the down arrow (↓) to select `Yes, I trust this folder` and press Enter.**
-3. Once done, that folder will not ask again.
+3. Once done, that folder will not ask again. (The home folder is an exception: the answer is not saved, so it may ask again.)
 
 > If the folder came from a source you do not trust, do not choose `Yes`. It lets Claude read and run things in that folder.
 
@@ -303,6 +364,22 @@ Tips:
 - Before asking it to delete or move files, **copy the important ones.** AI can make mistakes too.
 - When Claude asks "may I do this?", **read what it wants to do** before you allow it.
 
+### 7-6. Settings
+
+**The kit has no settings file of its own, and nothing has to be configured.** These are worth knowing:
+
+| What you want to change | Where | What the kit does |
+|---|---|---|
+| Folder sort order, show all | `S` and `A` keys on the `3` screen | Not saved; back to the default next time |
+| Stop the disk question at start (optional) | `permissions.additionalDirectories` in Claude's `settings.json` | If every fixed disk is listed, no `--add-dir` is passed. Read [14-1](#14-1-problems-starting-or-installing-the-kit) and [13-3](#13-3-risks-you-should-know-and-what-to-do) first |
+| Location of the Claude settings folder | Windows environment variable `CLAUDE_CONFIG_DIR` | If your PC already sets it, that folder is used. **You do not need to create it** |
+| Automatic folder registration | `tools\cd-hook\install-cd-hook.cmd` | [Chapter 10](#10-automatic-folder-registration-optional) |
+
+**Checking the environment variable (maintainers):** type `$env:CLAUDE_CONFIG_DIR` in PowerShell and press Enter. No output means it is not set.
+To change it, search Windows for `environment variables` → **Edit environment variables for your account**, then close and reopen the kit window. Changing it can make your existing login and history seem to disappear, so leave it alone unless you know why.
+
+Variables such as `USERPROFILE`, `APPDATA`, `WINDIR`, and `PATH` are set by Windows and need no action. The kit extends `PATH` **only in its own window**.
+
 ## 8. How It Works
 
 Here is what the kit does inside, step by step, explained without code.
@@ -310,7 +387,7 @@ Here is what the kit does inside, step by step, explained without code.
 1. **The `.bat` runs:** `Claude-Code_One-Click_Kit.bat` runs `powershell -NoProfile -ExecutionPolicy Bypass -File menu.ps1`. (The menu lives in PowerShell so Korean text displays safely; the `.bat` uses English (ASCII) only. `Bypass` applies to **this one window only** and does not change your Windows settings.)
 2. **PATH boost:** so that `claude` can be found even right after installing, the kit adds `%USERPROFILE%\.local\bin` and `%APPDATA%\npm` to the search path for this window only.
 3. **Menu:** it reads arrow keys and numbers and runs the chosen feature.
-4. **[1] Install:** it first checks whether `claude` exists; if not, it downloads and runs the official install script.
+4. **[1] Install:** it first checks whether `claude` exists; if not, it downloads the official install script and runs it **in a separate PowerShell**, so a failed install does not close the menu.
 5. **[3] Start:**
    1. It builds a list of fixed disks. (For example `C:/`, `D:/`)
    2. It builds the folder list and you choose a folder.
@@ -324,18 +401,34 @@ That is all the kit does. **The AI's answering itself is done by Claude Code (An
 
 ### 8-1. Architecture at a glance
 
+**Diagram 1. What connects to what.** The start file opens the menu; the menu reads settings and starts Claude Code.
+
+```mermaid
+flowchart TD
+    subgraph PC["Your computer"]
+        BAT["Start file<br/>Claude-Code_One-Click_Kit.bat"] --> MENU["Menu program<br/>menu.ps1"]
+        MENU -->|"reads"| CFG["Claude settings files<br/>.claude.json, settings.json"]
+        MENU -->|"reads"| LIST["Folder list file<br/>menu-extra-folders.txt"]
+        MENU -->|"starts"| CC["Claude Code<br/>claude"]
+        CC -.->|"runs on Bash and PowerShell commands"| HOOK["Optional hook<br/>tools/cd-hook"]
+        HOOK -->|"adds folders"| LIST
+    end
+    subgraph NET["Internet"]
+        INST["Official install script<br/>claude.ai/install.ps1"]
+        API["Anthropic service"]
+    end
+    MENU -->|"only for option 1"| INST
+    CC -->|"Claude Code talks"| API
 ```
- [Double-click] Claude-Code_One-Click_Kit.bat   <- start file (English/ASCII only)
-        |  runs menu.ps1 (Bypass applies to this window only)
-        v
-   menu.ps1 - the Korean menu and every feature
-     |- [1] Install  --(first time only)--> claude.ai/install.ps1 (internet)
-     |- [3] Start    - folder picker - read only: .claude.json, menu-extra-folders.txt, settings.json
-     |                 `- runs claude  (--add-dir is added only if settings.json lacks some disk)
-     |- [5][6][7]    - claude update, claude doctor, claude --version
-     `- [8] Uninstall - deletes only the files and folders you choose
-   (optional) tools\cd-hook - Claude Code hook --> adds folders to menu-extra-folders.txt
-```
+
+| Part | File or address | Role |
+|---|---|---|
+| Start file | `Claude-Code_One-Click_Kit.bat` | Runs `menu.ps1` |
+| Menu program | `menu.ps1` | Shows the menu, reads settings, installs, starts, uninstalls |
+| Claude settings files | `.claude.json`, `settings.json` | Past folders, trust record, disk settings (read only) |
+| Folder list file | `menu-extra-folders.txt` | Written by the optional hook, read by the menu |
+| Optional hook | `tools\cd-hook` | Records `cd` folders when Claude Code runs a Bash or PowerShell command |
+| Internet | `claude.ai/install.ps1`, Anthropic service | The kit connects at install time; Claude Code handles the conversation |
 
 - There are **three parts**: the start file (`.bat`), the menu itself (`menu.ps1`), and the optional feature (`tools\cd-hook`).
 - The kit has **no server, no database, and no account feature.** Everything happens inside your computer, and the only place the kit itself connects to the internet is during installation. (Chapter 13)
@@ -373,20 +466,39 @@ The kit menu runs these for you, so beginners do not need to type them.
 |---|---|
 | Double-click `install-cd-hook.cmd` | Install automatic folder registration |
 | `node install-cd-hook.cjs --dry-run` | **Only shows what it would do**, without installing (writes nothing) |
-| `node check-cd-hook.cjs` | Check the installation (read-only) |
+| `node check-cd-hook.cjs` | Check the installation (does not change settings) |
 
 > Besides `--dry-run`, the installer **stops without doing anything if you give an unknown option (for example the typo `--dryrun`).** This keeps a typo from turning into a real installation.
+
+### 9-4. Test, build, and deploy (developers and maintainers)
+
+**Test.** Open PowerShell in the kit folder. The tests use fake user folders only, so your real settings are untouched. (The second command needs Node.js.)
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\test-menu.ps1
+node tests\test-hook.cjs
+```
+
+Expected results: `결과: 통과 71, 실패 0` and `결과: 통과 19, 실패 0` ("passed 71, failed 0" and "passed 19, failed 0"). (2026-12-25, Windows 11, Windows PowerShell 5.1)
+
+**Build.** There is none. The script files run as they are, and there are no external packages to install.
+
+**File rules.** `.bat` and `.cmd` use English (ASCII) only with CRLF line endings; `menu.ps1` must be saved as UTF-8 with BOM so Korean text is not broken.
+
+**Deploy.** There is no automated deployment (CI). The repository owner merges a pull request into `main`, then publishes a tag and ZIP on GitHub **Releases** by hand.
+
+**CLI distribution.** The kit is not published to package registries (npm, WinGet, and so on).
 
 ## 10. Automatic Folder Registration (Optional)
 
 ### 10-1. Why is it useful?
 
-The option 3 list shows folders where you have **actually started** Claude Code. But a folder you moved into with `cd folder-path` while chatting with an already-running Claude is not in that record, so it does not appear. This optional feature **adds such folders to the list automatically.**
+The option 3 list shows folders where you have **actually started** Claude Code. But a folder you moved into with `cd folder-path` while chatting with an already-running Claude is not in that record, so it does not appear. This optional feature **adds such folders to the list automatically.** (Folders added this way appear on the option 3 screen after you press **`A`**.)
 
 ### 10-2. How does it work?
 
 - Using Claude Code's **hook** feature, a small program (`cd-folder-register.cjs`) runs just before a Bash or PowerShell command is executed.
-- That program looks in the command text for a **folder path with a drive letter** after `cd` or `Set-Location` (`sl`). If the folder really exists, it adds one line to `%APPDATA%\claude-code\menu-extra-folders.txt`. (It does not add it twice.)
+- That program looks in the command text for a **folder path with a drive letter** after `cd` or `Set-Location` (`sl`). If the folder really exists, it adds one line to `%APPDATA%\claude-code\menu-extra-folders.txt`. (It does not add it twice.) It also understands `cd /d`, `-LiteralPath`, `-Path`, the Git Bash `/d/folder` form, and multi-line commands. A `cd` inside pasted multi-line text (heredoc, `@'...'@`) is skipped.
 - It **never blocks or changes the command.** Whatever error occurs, it silently lets the command through.
 - Each command takes about **0.1 second** longer. (Author's PC measurement: about 95 ms on average.)
 
@@ -416,39 +528,34 @@ The option 3 list shows folders where you have **actually started** Claude Code.
 
 ## 11. Workflow
 
-**For first-time users**
+**Diagram 2. Start to finish.** Install once; after that you normally press only `3` Start.
 
-```
-[ Double-click Claude-Code_One-Click_Kit.bat in the kit folder ]
-                       │
-                       ▼
-             [ The Korean menu appears ]
-                       │
-        ┌──────────────┴───────────────┐
-        ▼                              ▼
-  [1] Install ──(optional)──▶ [2] Read the login/account guide
-        │
-        ▼
-  [3] Start ─▶ Choose a folder ─▶ (if first time in that folder) trust notice
-        │
-        ▼
-  Claude Code starts ─▶ (first time) browser login ─▶ give instructions in your language
-        │
-        ▼
-  Type /exit ─▶ back in the menu ─▶ press Q to quit
+```mermaid
+flowchart TD
+    S(["Double-click the bat file"]) --> M["Korean menu"]
+    M --> Q{"Is Claude Code installed?"}
+    Q -->|"No"| I["1 Install"]
+    I --> M
+    Q -->|"Yes"| P["3 Start"]
+    P --> F["Pick a folder"]
+    F --> T{"First time in this folder?"}
+    T -->|"Yes"| G["Read the trust notice"]
+    G --> C["Claude Code is running"]
+    T -->|"No"| C
+    C --> X["Type /exit"]
+    X --> M
+    M --> Z(["Press Q to quit"])
 ```
 
-**For everyday users**
+| Step | What you do | Normal result |
+|---|---|---|
+| 1 | Double-click the `.bat` | The Korean menu appears |
+| 2 | (First time) `1` Install | `설치 완료!` ("Installation complete!") |
+| 3 | `3` Start → pick a folder | A notice appears for a new folder |
+| 4 | Use Claude Code (browser login the first time) | It answers what you ask |
+| 5 | Type `/exit` → press `Q` in the menu | The window closes |
 
-```
-Double-click .bat ─▶ [3] Start ─▶ Choose a folder ─▶ Use Claude ─▶ /exit ─▶ Q
-```
-
-**Occasional maintenance**
-
-```
-[5] Update  /  [6] Diagnose  /  [7] Check version  /  [8] Uninstall
-```
+**Occasional upkeep:** `5` Update · `6` Diagnose · `7` Version · `8` Uninstall
 
 ## 12. How to Uninstall
 
@@ -456,31 +563,74 @@ Double-click .bat ─▶ [3] Start ─▶ Choose a folder ─▶ Use Claude ─�
 
 1. Choose **`8` Uninstall** in the menu.
 2. Choose one of three:
-   - **[1] Remove the program only** — your settings, login, and conversation history are **kept.** (You can reinstall and continue later.)
-   - **[2] Delete everything** — removes the program, **then** also removes settings, login, and conversation history. **This cannot be undone.**
+   - **[1] Remove the program only** — settings, login, and conversation history are **left as they are.** (You can continue with them after reinstalling.)
+   - **[2] Also put away the settings** — settings, login, and conversation history are **not deleted; they are renamed and kept**, and then the program is removed.
    - **[3] Cancel**
    - Any other input (for example `9` or `n`) **deletes nothing**; it says `그 번호는 없어요` ("No such number") and goes back.
-3. **Even if you choose [2], the program is removed first, immediately.** Then it asks `[경고] 설정·로그인·대화기록을 모두 삭제합니다. 정말 진행할까요?` ("[Warning] This deletes all settings, login, and conversation history. Continue?") with **Y/N**, and that question applies **only to deleting the settings.** If you answer `N`, the settings and history stay, but the program has already been removed.
+3. **[2] first shows what will be kept and asks `Y/N`.** Nothing changes until you press `Y`, and with `N` the program also stays.
+4. The order is **rename the settings → remove the program.** If the settings cannot be renamed, the program is not removed either.
 
-**What gets removed, and where**
+`[1]` removes the program **right away without asking again**. (A plain Enter cancels.)
+
+**Diagram 3. How menu 8 decides.** It touches files only after every question has been answered.
+
+```mermaid
+flowchart TD
+    A["Menu 8 Uninstall"] --> B{"What to remove?"}
+    B -->|"1 program only"| R{"Is Claude Code running?"}
+    B -->|"2 settings too"| R
+    B -->|"3, Enter or anything else"| N["Nothing is changed"]
+    R -->|"Yes"| N
+    R -->|"No"| K{"Did you choose 2?"}
+    K -->|"No"| D["Delete the program"]
+    K -->|"Yes"| U{"Is the settings folder a safe target?"}
+    U -->|"No"| N
+    U -->|"Yes"| Y{"Check the list, then Y / N"}
+    Y -->|"N"| N
+    Y -->|"Y"| V{"Rename the settings"}
+    V -->|"failed"| H["Keep the program and report"]
+    V -->|"done"| D
+    D --> E["Report the result and anything left"]
+```
+
+| Step | Check | If not |
+|---|---|---|
+| 1 | You chose `1` or `2` | Nothing is changed |
+| 2 | Claude Code is closed | Nothing is changed |
+| 3 | (`2` only) The settings folder is a safe target | Nothing is changed |
+| 4 | (`2` only) You pressed `Y` | Nothing is changed |
+| 5 | (`2` only) Renaming the settings worked | The program is kept and you are told |
+| 6 | The program is really gone after deleting | The leftover locations are shown |
+
+**In these cases it stops without deleting anything.**
+
+- Claude Code is running (close every window with `/exit` and press again)
+- The settings folder value points somewhere risky, such as a whole drive or your user folder, or does not look like a Claude settings folder (`[2]` only)
+
+**Where things are**
 
 | What | Location | [1] | [2] |
 |---|---|:---:|:---:|
 | Program | `%USERPROFILE%\.local\bin\claude.exe` | Removed | Removed |
 | Program files | `%USERPROFILE%\.local\share\claude` | Removed | Removed |
 | npm global package | Runs `npm uninstall -g @anthropic-ai/claude-code`. (Its output is hidden so nothing shows on screen.) | Removed | Removed |
-| Settings, login, conversation history | `%USERPROFILE%\.claude` folder, `%USERPROFILE%\.claude.json` file | Kept | Removed if Y |
+| Settings, login, history (usual) | the `%USERPROFILE%\.claude` folder and the `%USERPROFILE%\.claude.json` file | Left as is | Renamed and kept |
+| Settings, login, history (PC with a moved settings folder) | the folder `CLAUDE_CONFIG_DIR` points to. In that case `%USERPROFILE%\.claude` and `.claude.json` are **not touched.** | Left as is | Renamed and kept |
 
-**What the kit does not remove**
+- **Kept names:** `.backup-date-time` is added after the original name. Remove that part to restore. (If you started Claude Code again in the meantime and a new folder with the same name appeared, rename the new one first.)
+- **The kept folder contains your login information.** If you are handing the PC to someone else or want it gone completely, check the contents and delete it yourself.
+- If files remain after removal, the screen says `일부를 지우지 못했어요` ("Some items could not be removed") and shows where.
+- If a **Claude installed another way** (such as WinGet) is still there, it does not report completion; it shows where that one is.
 
-- Claude Code installed another way, such as WinGet (remove it that same way)
-- The VS Code extension, the JetBrains plugin, and the desktop app (remove each separately. They also use `%USERPROFILE%\.claude`, so the folder can reappear if any of them remain.)
-- If you moved the Claude settings folder somewhere else, that folder (for example `%APPDATA%\claude-code`)
-- **The kit files themselves**, `menu-extra-folders.txt`, the optional hook, and the hook entries in `settings.json`
+**What the kit does not delete**
+
+- Claude Code installed another way, such as WinGet (remove it that way)
+- The VS Code extension, JetBrains plugin, and desktop app (remove each separately. They may use the same settings, so the settings folder can reappear while they remain.)
+- **The kit's own files**, `%APPDATA%\claude-code\menu-extra-folders.txt` (if your settings folder is that very location, it is kept together with it), and the optional hook and its entries in `settings.json`
 
 ### 12-2. Removing the optional feature (automatic folder registration)
 
-1. In `settings.json`, delete the two entries that contain `cd-folder-register.cjs` (Bash and PowerShell), or overwrite the file with the pre-install backup (`settings.json.bak-cd-hook-datetime`).
+1. In `settings.json`, delete **only the command entries** that contain `cd-folder-register.cjs` (Bash and PowerShell; keep other hooks in the same group). Overwriting with the pre-install backup (`settings.json.bak-cd-hook-datetime`) also works, but it undoes every setting changed after installing.
 2. If you want, also delete `hooks\cd-folder-register.cjs`, `%APPDATA%\claude-code\menu-extra-folders.txt`, and `cd-hook-errors.log`.
 
 ## 13. Security and Data Flow
@@ -489,14 +639,34 @@ This chapter says plainly what runs, what is read, and what leaves your computer
 
 ### 13-1. Data flow at a glance
 
+**Diagram 4. Who talks to the internet.** The kit connects only once, when installing; the conversation is handled by Claude Code.
+
+```mermaid
+sequenceDiagram
+    participant U as You
+    participant K as One-Click Kit
+    participant S as claude.ai
+    participant C as Claude Code
+    participant A as Anthropic service
+    U->>K: 1 Install
+    K->>S: ask for the install script
+    S-->>K: install.ps1
+    Note over K: runs in a separate PowerShell
+    U->>K: 3 Start, pick a folder
+    K->>K: read settings files (not sent)
+    K->>C: start claude in that folder
+    U->>C: ask in plain words
+    C->>A: conversation and file contents it reads (handled by Claude Code)
+    A-->>C: answer
+    C-->>U: result
 ```
- [ Your computer ]                                     [ Internet ]
- Kit (.bat, menu.ps1) ──(once, only when installing)─▶ claude.ai/install.ps1  (download the install script)
-        │
-        └─ runs claude ────────────────────────────▶ Anthropic services  (Claude Code talks to them directly)
-                 ▲
-   (the kit takes no part in this communication)
-```
+
+| When | From → to | What |
+|---|---|---|
+| Install | Kit → `claude.ai` | Download the install script |
+| Start | Kit → your computer | Read settings files (nothing is sent out) |
+| Start | Kit → Claude Code | Start it in the chosen folder |
+| Use | Claude Code ↔ Anthropic | The conversation and the file contents Claude reads |
 
 - **The kit itself connects to the internet in exactly one place:** downloading `https://claude.ai/install.ps1` in [1] Install.
 - The kit's code has **no part that collects or sends your files, conversations, or account information.**
@@ -506,11 +676,11 @@ This chapter says plainly what runs, what is read, and what leaves your computer
 
 | Target | What the kit does | Why |
 |---|---|---|
-| `%APPDATA%\claude-code\.claude.json`, `%USERPROFILE%\.claude.json` | **Read only** | To see the list of folders you worked in before and the "this folder is trusted" record. It does not store or send the contents, and it **does not modify** the file. (This file may contain account-related information, so it is handled carefully.) |
+| `%APPDATA%\claude-code\.claude.json`, `%USERPROFILE%\.claude.json` (and `.claude.json` in `CLAUDE_CONFIG_DIR` if set) | **Read only** | To see the list of folders you worked in before and the "this folder is trusted" record. It does not store or send the contents, and it **does not modify** the file. (This file may contain account-related information, so it is handled carefully.) |
 | `%APPDATA%\claude-code\menu-extra-folders.txt` | Read (written by the optional hook) | To add folders you moved into with `cd` to the list |
 | The list of fixed disks | Read | To decide whether to pass them with `--add-dir` in option 3 |
 | The Claude settings file `settings.json` (the `CLAUDE_CONFIG_DIR` folder, otherwise `%USERPROFILE%\.claude`) | **Read only** | To see in option 3 whether every fixed disk is already listed under `permissions.additionalDirectories`. If so, `--add-dir` is skipped. It **does not modify, store, or send** the file, and if it cannot read it, it passes `--add-dir` as before. |
-| The files and folders in Chapter 12, during Uninstall (8) | **Delete** | Only when you explicitly choose it |
+| The files and folders in Chapter 12, during Uninstall (8) | Program: **delete**. Settings: **rename** | Only when you explicitly choose it |
 | Any other user files | Not touched | |
 
 ### 13-3. Risks you should know, and what to do
@@ -518,9 +688,9 @@ This chapter says plainly what runs, what is read, and what leaves your computer
 | What | Why it can be risky | What to do |
 |---|---|---|
 | **Running a script downloaded from the internet right away** ([1] Install, the `irm ... \| iex` style) | It runs downloaded content without checking it, so a fake or hijacked address would be dangerous. | The kit uses **only one Anthropic official address.** If you are still uneasy, install directly from the official page (<https://code.claude.com/docs/en/setup>), which also explains how to verify the signature of the installer. |
-| **Allowing every fixed disk with `--add-dir`** ([3] Start) | Claude is placed in a position where it can work with **files on every fixed disk** (C:, D:, and so on). Whether it asks before changing a file depends on Claude Code's permission settings, and this document does not vouch for those details. | Be careful on a PC that holds important data. If this bothers you, **run `claude` yourself in the folder you want** instead of using the kit's [3]. **Read what the AI asks to do** before you allow it. If you list disks yourself in the settings file (see 14-1), the same reach is open to every Claude run on this PC. |
+| **Allowing every fixed disk with `--add-dir`** ([3] Start) | Claude is placed in a position where it can work with **files on every fixed disk** (C:, D:, and so on). If the disk query fails, every drive PowerShell can see, including USB and network drives, may be passed. Whether it asks before changing a file depends on Claude Code's permission settings, and this document does not vouch for those details. | Be careful on a PC that holds important data. If this bothers you, **run `claude` yourself in the folder you want** instead of using the kit's [3]. **Read what the AI asks to do** before you allow it. If you list disks yourself in the settings file (see 14-1), the same reach is open to every Claude run on this PC. |
 | **Trusting a folder ("Yes, I trust")** | It lets Claude read and run things in that folder. | Choose `Yes` only for folders whose source you know. |
-| **Uninstall (8)** | It really deletes files. | Read Chapter 12 and choose carefully. |
+| **Uninstall (8)** | It really deletes the program files. `[2]` renames the settings folder, which also affects the VS Code extension and desktop app, and your login information stays in the kept folder. | Read Chapter 12 and choose carefully. |
 | **The optional feature (hook)** | It reads the text of every Bash and PowerShell command. It modifies `settings.json`. | It does not store the command text and does not block commands. A backup is made automatically before installing. If you do not want it, do not install it. |
 
 ### 13-4. Logs and sensitive information
@@ -546,22 +716,22 @@ First, try menu **`6` Diagnose / troubleshoot**. `claude doctor` will tell you t
 | Cannot log in | Check that you have a paid plan/account and that the internet works. To switch accounts, use `/logout` then `/login` inside Claude. |
 | Closes right after `이 폴더는 Claude 로 처음 여는 곳이에요` ("This folder is being opened with Claude for the first time") | In the "trust" prompt, `No, exit` is the default, so pressing only Enter closes it. **Choose `Yes` with ↓** and press Enter. |
 | The `Adding a new directory` ("Do you trust this folder?") question appears on every launch (`C:\` and so on) | When you start from the home folder, Claude asks about each disk passed with `--add-dir`, and your answer given from the home folder is not saved, so it appears **every time.** The default choice is `No, exit`, so **choose `Yes, add it` with ↓** and press Enter. If you want it gone (optional): write **every fixed disk of your PC** into the Claude settings file `settings.json`, inside `permissions`, like `"additionalDirectories": ["C:/", "D:/"]`. The kit then notices and does not pass `--add-dir`. (The author confirmed the question disappears on the author's PC with Claude Code 2.1.329. This makes those disks reachable by **every** Claude run on this PC, so read 13-3 before deciding. If even one disk is missing, the kit passes `--add-dir` as before and the question comes back.) |
-| Still not working | Try installing again with menu **1 Install.** |
+| Still not working | Menu `8` → `[1]` (program only), then `1` Install. (`1` alone skips because it is already installed.) |
 
 ### 14-2. Folder list problems
 
 | Symptom | Cause and fix |
 |---|---|
 | `최근 작업한 기록을 못 찾았어요` ("Could not find recent work records") | It means there is no folder where Claude Code was started yet. Paste a path using the `D` line. |
-| A folder I use is not in the list | If you **never started Claude Code in that folder**, there is no record. Enter it with `D`, or install the optional feature in Chapter 10. |
+| A folder I use is not in the list | First press **`A`** to see the full list. If it is still missing, you **never started Claude Code in that folder.** Enter it with `D`, or install the optional feature in Chapter 10. |
 | I moved with `cd` but it does not appear | Check that the optional feature is installed and that you tried in a **new session.** Run the check command in 14-3 below. |
-| Pressing `S` does not change the sort | Arrow keys and `S` do not work in a window where input is redirected; it switches to type-a-number style. Check that you are running it in a normal window (PowerShell or Windows Terminal). |
+| Pressing `S` or `A` does nothing | Where input is redirected, arrow keys and `S` do not work and it switches to type-a-number style (`A` still works when followed by Enter). Run it in a normal window (PowerShell or Windows Terminal); if Korean input is on, switch to English with the `한/영` key. |
 | `그런 폴더가 없어요` ("No such folder") | The path has a typo or the folder was deleted. Check the path again. |
 | `그 폴더로 들어갈 수 없어요` ("Cannot enter that folder") | The folder was deleted or renamed after the list was built. Choose again from the menu. |
 
 ### 14-3. Checking the optional feature (hook)
 
-Run the command below in the `tools\cd-hook` folder. It **only reads and changes nothing.**
+Run the command below in the `tools\cd-hook` folder. It **does not change your settings or the list file.** (It tests in a temporary folder and then deletes it.)
 
 ```
 node check-cd-hook.cjs
@@ -570,7 +740,7 @@ node check-cd-hook.cjs
 - If there is a `[문제]` ("problem") line, do what that sentence says. (Often it tells you to run `install-cd-hook.cmd` again.)
 - `결과: 문제 없음` ("Result: no problems") at the end is normal. `[주의]` ("notice") lines are for information.
 - If `%APPDATA%\claude-code\cd-hook-errors.log` exists, the hook has failed with an error at some point. It contains only the kind of error.
-- If the installer shows `[중단]` ("stopped"), the reason is written there, and at that point it is in a state where **nothing was changed or the original was restored.**
+- If the installer shows `[중단]` ("stopped"), the reason is written there, and `settings.json` is then **unchanged or restored**. (The copied hook file may remain.)
 - If you see `Node.js is required`, install Node.js and run it again.
 
 ## 15. Frequently Asked Questions (FAQ)
@@ -578,7 +748,7 @@ node check-cd-hook.cjs
 <details>
 <summary>Q. Is this kit free? Is Claude Code free too?</summary>
 
-The kit is **free** to use under the Apache License 2.0. But **Claude Code is not free.** You need one of a Pro, Max, Team, Enterprise, or Console account, and the free Claude.ai plan does not include it. Anthropic sets the prices.
+The kit is **free** to use under the Apache License 2.0. But **Claude Code is not free.** You need one of a Pro, Max, Ultra, Team, Enterprise, or Console account, and the free Claude.ai plan does not include it. Anthropic sets the prices.
 
 </details>
 
@@ -683,13 +853,29 @@ No. Every time you open option 3 it starts with "Modified, newest first", and yo
 <details>
 <summary>Q. I ran into a problem. Where do I report it?</summary>
 
-Use the Issues page of the repository (<https://github.com/sodam-ai/Claude-Code_One-Click_Kit>). (Issues was confirmed to be turned on on 2026-09-20.) When you report, say **which menu you were in and what the screen said**, and do not paste passwords, account information, or the contents of `.claude.json`. Please also hide paths that contain your user name.
+Use the Issues page of the repository (<https://github.com/sodam-ai/Claude-Code_One-Click_Kit>). (Issues was confirmed to be turned on on 2026-12-25.) When you report, say **which menu you were in and what the screen said**, and do not paste passwords, account information, or the contents of `.claude.json`. Please also hide paths that contain your user name.
 
 </details>
 
 ## 16. Update Summary
 
 Click an item below to expand it. Version numbers follow the repository's tags and commit history.
+
+<details>
+<summary>Next version (not released yet) · 2026-12-25 · Safer uninstall, tidier folder list, stronger hook</summary>
+
+- **Uninstall `[2]` no longer deletes settings; it renames and keeps them.** It starts only after all questions are answered, and stops if Claude Code is running or the target looks risky.
+- On a PC that moved its settings folder (`CLAUDE_CONFIG_DIR`), it targets the **real settings folder** and leaves `%USERPROFILE%\.claude` alone. Before, it did the opposite: it deleted `.claude` and left the real settings.
+- If uninstall or update fails, it says so instead of reporting completion.
+- The folder list first shows **only folders where you started Claude Code**; press `A` to see all. Same-named folders show the parent folder name.
+- The optional hook now also understands `-LiteralPath`, `-Path`, `cd /d`, Git Bash paths, multi-line commands, and folder names containing `&`. **If you already installed it, run `install-cd-hook.cmd` again** to get the new hook.
+- If the install script fails, the menu now stays open and reports the failure.
+- The hint under the folder list is now two lines, so it no longer wraps and pushes the title off the screen.
+- Fixed: folders whose name merely starts like `Windows` were hidden; a trusted folder could show the "first time here" notice; two rare hook logging errors (broken Korean characters, joined lines).
+- Fixed: when `menu.ps1` is missing, the black window no longer closes without a message.
+- Documentation: added four diagrams and guidance on features, settings, and testing, and corrected statements that did not match the code (uninstall confirmation, hook exclusions, how to reinstall, and more).
+
+</details>
 
 <details>
 <summary>v2.0.1 · 2026-11-20 · Option 3 (Start): fewer repeated questions, LICENSE cleanup, documentation additions</summary>
@@ -756,31 +942,45 @@ Click an item below to expand it. Version numbers follow the repository's tags a
 
 ### What could not be confirmed when this was written (known limits)
 
-To be honest: the items below are ones **the author could not confirm directly** as of 2026-09-20, when this document was written.
+To be honest: the items below are ones **the author could not confirm directly** as of 2026-12-25.
 
-- How the kit behaves on **Windows 10** (confirmed on Windows 11)
-- How it behaves on **PowerShell 7** (confirmed only on Windows PowerShell 5.1)
-- Running the optional feature's installer for the first time **on another PC**
-- Whether the hook is actually called in a **new Claude Code session**, and how the `S` key behaves on a real terminal screen
+- The kit on **Windows 10** and **Windows Server** (confirmed on Windows 11)
+- **PowerShell 7** (confirmed only on Windows PowerShell 5.1)
+- A real **install, update, or uninstall** on a real PC (tested only with fake folders and a fake `claude`)
+- Real key presses **with a Korean input method turned on** (only simulated key signals were checked)
+- PCs where Claude was installed **another way (such as WinGet)**, and the first run of the optional installer **on another PC**
+- Whether the hook is actually called in a **new Claude Code session**
 - Whether the question disappears after listing disks in the settings file: **not confirmed on other PCs or other Claude Code versions** (confirmed only on the author's PC with Claude Code 2.1.329, 2026-11-20)
 
 ## 17. File and Document Locations
 
 ### 17-1. The kit folder (this repository)
 
+```text
+Claude-Code_One-Click_Kit/
+├─ Claude-Code_One-Click_Kit.bat   start file (double-click)
+├─ menu.ps1                        menu program
+├─ README.md · README.en.md        documentation (Korean · English)
+├─ 사용설명서.md                    short guide (Korean)
+├─ LICENSE · NOTICE                license · notices
+├─ tools/cd-hook/                  optional folder registration
+└─ tests/                          developer tests
+```
+
 | Path | Role |
 |---|---|
 | `Claude-Code_One-Click_Kit.bat` | The double-click launcher (English ASCII only) |
 | `menu.ps1` | The main Korean menu (the real features) |
-| `README.md` · `README.html` | This document (Korean, md / html) |
-| `README.en.md` · `README.en.html` | The English edition of this document (md / html) |
+| `README.md` | This document in Korean |
+| `README.en.md` | This document in English |
 | `사용설명서.md` | A **short** step-by-step guide for absolute beginners (Korean). Its folder-picker and uninstall-order explanations were corrected to match this README. See this README for details. |
 | `LICENSE` | Full text of the Apache License 2.0 |
 | `NOTICE` | Copyright, trademark, and disclaimer notices |
 | `tools\cd-hook\cd-folder-register.cjs` | (Optional) the hook itself |
 | `tools\cd-hook\install-cd-hook.cjs` · `install-cd-hook.cmd` | (Optional) the installer / double-click launcher |
-| `tools\cd-hook\check-cd-hook.cjs` | (Optional) status check tool (read-only) |
+| `tools\cd-hook\check-cd-hook.cjs` | (Optional) status check tool (does not change settings) |
 | `tools\cd-hook\README-cd-folder-register.md` | (Optional) a short guide just for the hook (Korean) |
+| `tests\test-menu.ps1` · `test-hook.cjs` | Tests for development. They use fake folders only and are not needed to use the kit. |
 
 ### 17-2. Other locations on your computer (for reference)
 
@@ -801,6 +1001,8 @@ To be honest: the items below are ones **the author could not confirm directly**
 
 - This kit (`Claude-Code_One-Click_Kit.bat`, `menu.ps1`, the files in `tools\cd-hook`, and the documents including this one) is distributed under the **Apache License, Version 2.0.** The full text is in [LICENSE](./LICENSE).
 - **Copyright:** Copyright 2026 **SoDam AI Studio.** The notice text is in [NOTICE](./NOTICE).
+- **SPDX identifier:** `Apache-2.0`
+- **License history:** `v1.0.0` (2026-04-20) was released under the **MIT License**; since 2026-06-18 the license is **Apache License 2.0**. Copies of `v1.0.0` you already have stay under MIT.
 - What the license terms mean is summarized below. (It is only a summary; **the full text takes precedence.**)
 
 | What you want to do | Allowed? | What you must observe (LICENSE section 4, etc.) |
@@ -834,7 +1036,7 @@ To be honest: the items below are ones **the author could not confirm directly**
 
 > **You may use the kit commercially, but commercial use of Claude Code separately follows Anthropic's conditions.** Do not mix the two up.
 
-**Anthropic's terms (the pages were confirmed to open on 2026-09-20, and the addresses were confirmed to open again on 2026-11-20. The contents were not re-read and may change, so read them yourself)**
+**Anthropic's terms (the addresses were confirmed to open on 2026-12-25. The contents were not re-read and may change, so read them yourself)**
 
 - Personal services (Claude.ai and so on): [Consumer Terms of Service](https://www.anthropic.com/legal/consumer-terms)
 - Business, API, and so on: [Commercial Terms of Service](https://www.anthropic.com/legal/commercial-terms)
@@ -846,7 +1048,7 @@ To be honest: the items below are ones **the author could not confirm directly**
 - The kit's code **does not collect or send** your personal information. (Within the scope checked in Chapter 13.)
 - The conversation and file information processed when you use Claude Code follows **Anthropic's policies**, and this document does not vouch for it.
 - Files left on this PC such as `menu-extra-folders.txt` contain folder paths, so be careful when sharing them.
-- The paths and names in this document and its examples are generic examples; no real personal information, client information, or non-public material was put in. (Checked in the repository and release zip on 2026-11-20: 0 matches for personal paths, emails, or secret-value patterns.) When you share or report screens or files, check yourself that none of your own information is mixed in.
+- The paths and names in this document and its examples are generic examples; no real personal information, client information, or non-public material was put in. (Checked in the tracked files of the repository on 2026-12-25: 0 matches for personal paths, emails, or secret-value patterns.) When you share or report screens or files, check yourself that none of your own information is mixed in.
 
 ### 18-5. Plain-language summary: how far may I use it?
 
@@ -881,16 +1083,27 @@ To be honest: the items below are ones **the author could not confirm directly**
 
 ### 18-8. A note on AI-generated material
 
-- The code and documents of this kit **may include parts written or organized with the help of AI tools (such as Claude Code).** (13 of the repository's 16 commits carry an AI co-author mark, as of 2026-11-20.) The author reviews and publishes them, but the **extent to which AI-made output is protected by copyright, its sources, and problems caused by similarity to existing works** may be legally unsettled or differ by country. → **Legal/professional review needed.**
+- The code and documents of this kit **may include parts written or organized with the help of AI tools (such as Claude Code).** (Several of the repository's commits carry an AI co-author mark.) The author reviews and publishes them, but the **extent to which AI-made output is protected by copyright, its sources, and problems caused by similarity to existing works** may be legally unsettled or differ by country. → **Legal/professional review needed.**
 - Before you publish, sell, or deliver **output you made with Claude Code** (code, text, images, and so on), also **check yourself** its copyright, sources, whether commercial use is allowed, and the possibility of infringing similar works.
+
+### 18-9. Related laws (when used in Korea; for reference)
+
+| Area | Law | How it relates to this kit |
+|---|---|---|
+| Copyright | Copyright Act (저작권법) | The kit is used under Apache-2.0. Check rights in what you create separately |
+| Trademark | Trademark Act (상표법) | How far the name "Claude Code" may be used **needs checking** |
+| Personal information | Personal Information Protection Act (개인정보 보호법) | The kit collects and sends no personal information. Before giving work material to Claude, check your organization's policy and Anthropic's terms |
+| Patent | Patent Act (특허법) | See the patent clause, section 3 of Apache-2.0. No infringement search was done |
+
+Read the official texts at the [Korean Law Information Center](https://www.law.go.kr). This table is **not legal advice**; ask a lawyer if interpretation matters. Other countries follow their own laws.
 
 ## 19. Disclaimer
 
 - This kit is provided **"AS IS"** and makes **no warranty of any kind.**
 - **You are responsible for all results and damage** arising from using this kit.
-- Installing, uninstalling, and the optional feature **create, change, or delete files and settings on your computer.** In particular, menu 8 "Delete everything" **cannot be undone.**
+- Installing, uninstalling, and the optional feature **create, change, or delete files and settings on your computer.** In particular, menu 8 **deletes the program files**, and `[2]` renames your settings folder. Copy important data first.
 - **Costs, data handling, and the accuracy of results** from using Claude Code follow Anthropic's terms and your own judgment and responsibility. AI answers can be wrong, so check important things yourself.
-- The external facts in this document (requirements, terms, addresses, and so on) were checked on 2026-09-20 and may change afterwards.
+- The external facts in this document (requirements, terms, addresses, and so on) were checked on 2026-12-25 and may change afterwards.
 
 ---
 
