@@ -17,7 +17,7 @@ Document date: 2026-12-25 · License: Apache License 2.0 · Unofficial helper (n
 
 > **The kit's screens are in Korean.** The menu text, prompts, and messages are shown in Korean. This English guide translates every screen you will meet (see 7-2 and the tables in each section).
 
-> **⚠️ Read this first if you use an older release.** In the release ZIP files up to `v2.0.1`, menu **8 → [2]** **permanently deletes** your settings, login, and conversation history instead of keeping them. Download again with **Code → Download ZIP**. ([3-1](#3-1-getting-the-kit))
+> **⚠️ Read this first if you use an older release.** In the release ZIP files up to `v2.0.1`, menu **8 → [2]** **permanently deletes** your settings, login, and conversation history instead of keeping them. Switch to **`v2.1.0` or later**. ([3-1](#3-1-getting-the-kit))
 
 **Where should I start reading?**
 
@@ -169,9 +169,9 @@ git clone https://github.com/sodam-ai/Claude-Code_One-Click_Kit.git
 
 **Recommended location:** a short folder path without special characters, for example `C:\ClaudeKit`. The launcher wraps the path in quotes so Korean characters and spaces are handled, but not every combination was tested. If you run into trouble, move the folder to a short English path.
 
-> **Check which files you have.** This document describes the **latest files** on the repository's `main` branch. **Method A (Code → Download ZIP)** or **Method B (git)** gives you exactly that.
-> The ZIP files on the Releases page up to `v2.0.1` (2026-11-20) **do not contain** the fixes listed under "Next version" in [Chapter 16](#16-update-summary). Most importantly, menu 8 → `[2]` **permanently deletes** settings, login, and history.
-> How to tell: if the bottom of the `3` Start screen shows `A: 전체/켠 폴더 전환`, you have the latest files.
+> **Check which files you have.** The [latest release ZIP](https://github.com/sodam-ai/Claude-Code_One-Click_Kit/releases/latest) (`v2.1.0`, 2026-12-25), **Method A (Code → Download ZIP)**, and **Method B (git)** all match this document.
+> Release ZIP files up to `v2.0.1` (2026-11-20) **do not contain** the `v2.1.0` fixes listed in [Chapter 16](#16-update-summary). Most importantly, menu 8 → `[2]` **permanently deletes** settings, login, and history.
+> How to tell: if the bottom of the `3` Start screen shows `A: 전체/켠 폴더 전환`, you have `v2.1.0` or later.
 
 **When Windows shows a warning**
 
@@ -862,7 +862,7 @@ Use the Issues page of the repository (<https://github.com/sodam-ai/Claude-Code_
 Click an item below to expand it. Version numbers follow the repository's tags and commit history.
 
 <details>
-<summary>Next version (not released yet) · 2026-12-25 · Safer uninstall, tidier folder list, stronger hook</summary>
+<summary>v2.1.0 · 2026-12-25 · Safer uninstall, tidier folder list, stronger hook</summary>
 
 - **Uninstall `[2]` no longer deletes settings; it renames and keeps them.** It starts only after all questions are answered, and stops if Claude Code is running or the target looks risky.
 - On a PC that moved its settings folder (`CLAUDE_CONFIG_DIR`), it targets the **real settings folder** and leaves `%USERPROFILE%\.claude` alone. Before, it did the opposite: it deleted `.claude` and left the real settings.
